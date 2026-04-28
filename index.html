@@ -1,0 +1,2630 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Helm Complete Guide — Kubernetes Package Manager</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-yaml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-go.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<style>
+/* ===== CSS VARIABLES ===== */
+:root {
+  --bg-primary: #0a0e1a;
+  --bg-secondary: #0f1629;
+  --bg-card: #131929;
+  --bg-code: #0d1117;
+  --bg-sidebar: #0c1220;
+  --border: #1e2d4a;
+  --border-light: #243352;
+  --text-primary: #e2e8f5;
+  --text-secondary: #8fa3c8;
+  --text-muted: #4a6080;
+  --accent: #3b82f6;
+  --accent-bright: #60a5fa;
+  --accent-glow: rgba(59,130,246,0.15);
+  --accent2: #8b5cf6;
+  --accent3: #06b6d4;
+  --accent4: #10b981;
+  --accent5: #f59e0b;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --success: #10b981;
+  --sidebar-width: 280px;
+  --header-height: 60px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.4);
+  --font-heading: 'Syne', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --transition: 0.2s ease;
+}
+[data-theme="light"] {
+  --bg-primary: #f8fafc;
+  --bg-secondary: #f1f5f9;
+  --bg-card: #ffffff;
+  --bg-code: #1e293b;
+  --bg-sidebar: #ffffff;
+  --border: #e2e8f0;
+  --border-light: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #94a3b8;
+  --accent: #2563eb;
+  --accent-bright: #3b82f6;
+  --accent-glow: rgba(37,99,235,0.08);
+  --shadow: 0 4px 24px rgba(0,0,0,0.08);
+}
+
+/* ===== RESET & BASE ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; font-size: 16px; }
+body {
+  font-family: var(--font-body);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  line-height: 1.7;
+  transition: background 0.3s, color 0.3s;
+  overflow-x: hidden;
+}
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-secondary); }
+::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+/* ===== HEADER ===== */
+.header {
+  position: fixed; top: 0; left: 0; right: 0; height: var(--header-height);
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 24px;
+  z-index: 1000;
+  backdrop-filter: blur(10px);
+}
+.header-logo {
+  display: flex; align-items: center; gap: 10px;
+  font-family: var(--font-heading); font-size: 1.2rem; font-weight: 800;
+  color: var(--text-primary); text-decoration: none;
+}
+.header-logo .helm-icon {
+  width: 34px; height: 34px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1rem; color: white;
+}
+.header-logo span { color: var(--accent-bright); }
+.header-controls { display: flex; align-items: center; gap: 12px; }
+.search-bar {
+  position: relative;
+  display: flex; align-items: center;
+}
+.search-bar input {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  padding: 7px 12px 7px 36px;
+  border-radius: 6px;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  width: 240px;
+  transition: border var(--transition), box-shadow var(--transition);
+  outline: none;
+}
+.search-bar input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+.search-bar input::placeholder { color: var(--text-muted); }
+.search-bar .search-icon {
+  position: absolute; left: 10px;
+  color: var(--text-muted); font-size: 0.8rem; pointer-events: none;
+}
+.search-results {
+  position: absolute; top: calc(100% + 8px); left: 0; right: 0;
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+  max-height: 320px; overflow-y: auto; display: none; z-index: 9999;
+}
+.search-results.active { display: block; }
+.search-result-item {
+  padding: 10px 14px; cursor: pointer;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.85rem; color: var(--text-secondary);
+  transition: background var(--transition), color var(--transition);
+}
+.search-result-item:hover { background: var(--accent-glow); color: var(--accent-bright); }
+.search-result-item:last-child { border-bottom: none; }
+.search-result-item strong { color: var(--accent-bright); display: block; font-size: 0.9rem; }
+.theme-toggle {
+  background: var(--bg-card); border: 1px solid var(--border);
+  color: var(--text-primary); width: 36px; height: 36px;
+  border-radius: 6px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.9rem; transition: all var(--transition);
+}
+.theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+.mobile-menu-btn {
+  display: none; background: var(--bg-card);
+  border: 1px solid var(--border); color: var(--text-primary);
+  width: 36px; height: 36px; border-radius: 6px; cursor: pointer;
+  align-items: center; justify-content: center; font-size: 0.9rem;
+}
+
+/* ===== LAYOUT ===== */
+.layout { display: flex; padding-top: var(--header-height); min-height: 100vh; }
+
+/* ===== SIDEBAR ===== */
+.sidebar {
+  width: var(--sidebar-width); flex-shrink: 0;
+  position: fixed; top: var(--header-height); left: 0; bottom: 0;
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border);
+  overflow-y: auto; padding: 20px 0;
+  transition: transform 0.3s ease;
+  z-index: 900;
+}
+.sidebar-section { margin-bottom: 8px; }
+.sidebar-section-title {
+  padding: 6px 20px; font-size: 0.7rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.1em;
+  color: var(--text-muted);
+}
+.sidebar-link {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 20px; color: var(--text-secondary);
+  text-decoration: none; font-size: 0.875rem;
+  transition: all var(--transition); border-left: 2px solid transparent;
+  line-height: 1.3;
+}
+.sidebar-link:hover { color: var(--accent-bright); background: var(--accent-glow); border-left-color: var(--accent); }
+.sidebar-link.active { color: var(--accent-bright); background: var(--accent-glow); border-left-color: var(--accent); font-weight: 500; }
+.sidebar-link i { width: 16px; font-size: 0.8rem; flex-shrink: 0; }
+.sidebar-link .badge {
+  margin-left: auto; font-size: 0.65rem; padding: 1px 6px;
+  border-radius: 3px; background: var(--accent-glow);
+  color: var(--accent-bright); font-weight: 600;
+}
+
+/* ===== MAIN CONTENT ===== */
+.main { margin-left: var(--sidebar-width); flex: 1; padding: 40px 48px; max-width: 1100px; }
+
+/* ===== SECTION STYLES ===== */
+.section { margin-bottom: 72px; scroll-margin-top: 80px; }
+.section-header { margin-bottom: 32px; }
+.section-number {
+  font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent);
+  letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px; display: block;
+}
+h1, h2, h3, h4, h5 { font-family: var(--font-heading); line-height: 1.2; }
+h1 { font-size: 3rem; font-weight: 800; }
+h2 { font-size: 1.9rem; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; }
+h2 .accent { color: var(--accent-bright); }
+h3 { font-size: 1.3rem; font-weight: 700; color: var(--text-primary); margin-bottom: 16px; margin-top: 32px; }
+h4 { font-size: 1.05rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 10px; margin-top: 20px; }
+p { color: var(--text-secondary); margin-bottom: 16px; }
+ul, ol { color: var(--text-secondary); padding-left: 20px; margin-bottom: 16px; }
+li { margin-bottom: 6px; }
+a { color: var(--accent-bright); text-decoration: none; }
+a:hover { text-decoration: underline; }
+strong { color: var(--text-primary); font-weight: 600; }
+.divider { height: 1px; background: var(--border); margin: 48px 0; }
+
+/* ===== HERO ===== */
+.hero {
+  padding: 60px 0 40px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 56px;
+  position: relative;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--accent-glow); border: 1px solid rgba(59,130,246,0.3);
+  color: var(--accent-bright); font-size: 0.8rem; font-weight: 500;
+  padding: 4px 12px; border-radius: 20px; margin-bottom: 20px;
+  font-family: var(--font-mono);
+}
+.hero h1 {
+  font-size: 3.2rem; font-weight: 800;
+  background: linear-gradient(135deg, var(--text-primary) 40%, var(--accent-bright));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  margin-bottom: 16px;
+}
+.hero-desc { font-size: 1.15rem; color: var(--text-secondary); max-width: 680px; margin-bottom: 28px; }
+.hero-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
+.hero-tag {
+  background: var(--bg-card); border: 1px solid var(--border);
+  color: var(--text-secondary); font-size: 0.8rem;
+  padding: 4px 12px; border-radius: 4px; font-family: var(--font-mono);
+}
+.hero-stats { display: flex; gap: 32px; flex-wrap: wrap; }
+.hero-stat { display: flex; flex-direction: column; gap: 2px; }
+.hero-stat .num { font-family: var(--font-heading); font-size: 1.8rem; font-weight: 800; color: var(--accent-bright); }
+.hero-stat .label { font-size: 0.8rem; color: var(--text-muted); }
+
+/* ===== CARDS ===== */
+.card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 24px; margin-bottom: 16px;
+  transition: border-color var(--transition);
+}
+.card:hover { border-color: var(--border-light); }
+.card-grid { display: grid; gap: 16px; }
+.card-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+.card-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.card-icon {
+  width: 38px; height: 38px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1rem; margin-bottom: 12px;
+}
+.card-icon.blue { background: rgba(59,130,246,0.15); color: var(--accent); }
+.card-icon.purple { background: rgba(139,92,246,0.15); color: var(--accent2); }
+.card-icon.cyan { background: rgba(6,182,212,0.15); color: var(--accent3); }
+.card-icon.green { background: rgba(16,185,129,0.15); color: var(--accent4); }
+.card-icon.amber { background: rgba(245,158,11,0.15); color: var(--accent5); }
+.card h4 { margin-top: 0; font-size: 0.95rem; }
+.card p { font-size: 0.875rem; margin-bottom: 0; }
+
+/* ===== CODE BLOCKS ===== */
+.code-block {
+  position: relative; margin: 16px 0;
+  border-radius: var(--radius); overflow: hidden;
+  border: 1px solid var(--border);
+}
+.code-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 16px;
+  background: rgba(255,255,255,0.03);
+  border-bottom: 1px solid var(--border);
+}
+.code-lang {
+  font-family: var(--font-mono); font-size: 0.72rem;
+  color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em;
+}
+.copy-btn {
+  background: var(--bg-card); border: 1px solid var(--border);
+  color: var(--text-muted); font-size: 0.75rem;
+  padding: 3px 10px; border-radius: 4px; cursor: pointer;
+  display: flex; align-items: center; gap: 5px;
+  transition: all var(--transition); font-family: var(--font-body);
+}
+.copy-btn:hover { border-color: var(--accent); color: var(--accent-bright); }
+.copy-btn.copied { border-color: var(--success); color: var(--success); }
+.code-block pre {
+  margin: 0 !important; padding: 16px !important;
+  background: var(--bg-code) !important;
+  font-family: var(--font-mono) !important;
+  font-size: 0.85rem !important; line-height: 1.6 !important;
+  overflow-x: auto !important;
+}
+.code-block code { font-family: var(--font-mono) !important; }
+
+/* Inline code */
+code:not([class]) {
+  background: var(--bg-card); border: 1px solid var(--border);
+  color: var(--accent3); padding: 1px 6px; border-radius: 4px;
+  font-family: var(--font-mono); font-size: 0.85em;
+}
+
+/* ===== CALLOUT BOXES ===== */
+.callout {
+  display: flex; gap: 14px; padding: 16px 20px;
+  border-radius: var(--radius); margin: 20px 0;
+  border-left: 3px solid;
+}
+.callout-icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+.callout-content { flex: 1; }
+.callout-content strong { display: block; margin-bottom: 4px; font-size: 0.9rem; }
+.callout-content p { font-size: 0.875rem; margin: 0; }
+.callout.info { background: rgba(59,130,246,0.08); border-color: var(--accent); }
+.callout.info .callout-icon { color: var(--accent); }
+.callout.info strong { color: var(--accent-bright); }
+.callout.tip { background: rgba(16,185,129,0.08); border-color: var(--success); }
+.callout.tip .callout-icon { color: var(--success); }
+.callout.tip strong { color: var(--success); }
+.callout.warning { background: rgba(245,158,11,0.08); border-color: var(--warning); }
+.callout.warning .callout-icon { color: var(--warning); }
+.callout.warning strong { color: var(--warning); }
+.callout.danger { background: rgba(239,68,68,0.08); border-color: var(--danger); }
+.callout.danger .callout-icon { color: var(--danger); }
+.callout.danger strong { color: var(--danger); }
+
+/* ===== ACCORDION ===== */
+.accordion { margin-bottom: 8px; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.accordion-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 20px; cursor: pointer;
+  background: var(--bg-card); user-select: none;
+  transition: background var(--transition);
+}
+.accordion-header:hover { background: var(--bg-secondary); }
+.accordion-title { font-weight: 600; font-size: 0.95rem; display: flex; align-items: center; gap: 10px; }
+.accordion-title i { color: var(--accent); font-size: 0.85rem; }
+.accordion-chevron { color: var(--text-muted); transition: transform 0.25s ease; font-size: 0.85rem; }
+.accordion.open .accordion-chevron { transform: rotate(180deg); }
+.accordion-body { display: none; padding: 20px; background: var(--bg-secondary); border-top: 1px solid var(--border); }
+.accordion.open .accordion-body { display: block; }
+
+/* ===== TABLE ===== */
+.table-wrap { overflow-x: auto; margin: 20px 0; border-radius: var(--radius); border: 1px solid var(--border); }
+table { width: 100%; border-collapse: collapse; }
+th {
+  background: var(--bg-card); color: var(--text-secondary);
+  font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;
+  padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--border);
+}
+td { padding: 12px 16px; font-size: 0.875rem; color: var(--text-secondary); border-bottom: 1px solid var(--border); vertical-align: top; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--bg-card); }
+
+/* ===== COMMAND CARDS ===== */
+.cmd-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 20px 24px; margin-bottom: 12px;
+  transition: border-color var(--transition);
+}
+.cmd-card:hover { border-color: var(--border-light); }
+.cmd-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+.cmd-name { font-family: var(--font-mono); font-size: 1rem; font-weight: 600; color: var(--accent-bright); }
+.cmd-tags { display: flex; gap: 6px; }
+.tag {
+  font-size: 0.7rem; padding: 2px 8px; border-radius: 3px;
+  font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;
+}
+.tag.basic { background: rgba(16,185,129,0.15); color: var(--success); }
+.tag.advanced { background: rgba(139,92,246,0.15); color: var(--accent2); }
+.tag.debug { background: rgba(245,158,11,0.15); color: var(--warning); }
+.tag.repo { background: rgba(6,182,212,0.15); color: var(--accent3); }
+.cmd-desc { font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 10px; }
+.cmd-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.cmd-meta-item { background: var(--bg-secondary); border-radius: 6px; padding: 10px 12px; }
+.cmd-meta-label { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+.cmd-meta-val { font-size: 0.825rem; color: var(--text-secondary); }
+
+/* ===== MERMAID DIAGRAMS ===== */
+.diagram-wrap {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 28px; margin: 24px 0; text-align: center;
+  overflow-x: auto;
+}
+.diagram-title {
+  font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;
+  letter-spacing: 0.08em; margin-bottom: 20px; font-family: var(--font-mono);
+}
+.mermaid svg { max-width: 100%; height: auto; }
+
+/* ===== COMPARISON TABLE ===== */
+.compare-grid { display: grid; gap: 12px; margin: 20px 0; }
+.compare-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.compare-header { font-size: 0.8rem; font-weight: 700; text-align: center; padding: 10px; border-radius: 6px; }
+.compare-cell { padding: 12px 16px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; font-size: 0.85rem; color: var(--text-secondary); }
+.compare-cell.has-it { border-color: rgba(16,185,129,0.3); }
+.compare-cell.no-it { border-color: rgba(239,68,68,0.2); color: var(--text-muted); }
+.yes-icon { color: var(--success); margin-right: 6px; }
+.no-icon { color: var(--danger); margin-right: 6px; }
+
+/* ===== STEP LIST ===== */
+.step-list { counter-reset: steps; }
+.step-item {
+  display: flex; gap: 16px; margin-bottom: 20px;
+  padding-bottom: 20px; border-bottom: 1px solid var(--border);
+}
+.step-item:last-child { border-bottom: none; padding-bottom: 0; }
+.step-num {
+  width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+  background: var(--accent); color: white;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-heading); font-size: 0.9rem; font-weight: 700;
+}
+.step-content h4 { margin-top: 0; }
+
+/* ===== TABS ===== */
+.tabs { margin: 20px 0; }
+.tab-headers { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: 0; flex-wrap: wrap; }
+.tab-btn {
+  background: none; border: none; color: var(--text-muted);
+  padding: 10px 18px; font-family: var(--font-body); font-size: 0.875rem;
+  cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px;
+  transition: all var(--transition); border-radius: 6px 6px 0 0;
+}
+.tab-btn:hover { color: var(--text-primary); background: var(--bg-card); }
+.tab-btn.active { color: var(--accent-bright); border-bottom-color: var(--accent); background: var(--bg-card); }
+.tab-panel { display: none; padding: 20px; background: var(--bg-card); border: 1px solid var(--border); border-top: none; border-radius: 0 0 var(--radius) var(--radius); }
+.tab-panel.active { display: block; }
+
+/* ===== PRO TIP ===== */
+.pro-tip {
+  background: linear-gradient(135deg, rgba(139,92,246,0.08), rgba(59,130,246,0.08));
+  border: 1px solid rgba(139,92,246,0.3);
+  border-radius: var(--radius-lg); padding: 20px 24px; margin: 24px 0;
+  position: relative; overflow: hidden;
+}
+.pro-tip::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, var(--accent2), var(--accent));
+}
+.pro-tip-label {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.1em; color: var(--accent2); margin-bottom: 8px;
+}
+.pro-tip p { margin: 0; font-size: 0.875rem; }
+
+/* ===== CHEAT SHEET ===== */
+.cheat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.cheat-section { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+.cheat-section h4 { margin-top: 0; font-size: 0.85rem; color: var(--accent-bright); border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 10px; }
+.cheat-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; font-size: 0.8rem; }
+.cheat-row code { font-size: 0.75rem; }
+.cheat-desc { color: var(--text-muted); font-size: 0.75rem; text-align: right; min-width: 80px; }
+
+/* ===== INTERVIEW CARDS ===== */
+.qa-item {
+  border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 10px; overflow: hidden;
+}
+.qa-question {
+  padding: 14px 18px; background: var(--bg-card);
+  font-weight: 600; font-size: 0.9rem; cursor: pointer;
+  display: flex; justify-content: space-between; align-items: center;
+  transition: background var(--transition); color: var(--text-primary);
+}
+.qa-question:hover { background: var(--bg-secondary); }
+.qa-question i { color: var(--text-muted); font-size: 0.8rem; transition: transform 0.2s; }
+.qa-item.open .qa-question i { transform: rotate(180deg); }
+.qa-answer { display: none; padding: 16px 18px; background: var(--bg-secondary); border-top: 1px solid var(--border); font-size: 0.875rem; color: var(--text-secondary); }
+.qa-item.open .qa-answer { display: block; }
+
+/* ===== BADGE ===== */
+.badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 12px; border-radius: 100px; font-size: 0.78rem; font-weight: 500;
+}
+.pill.blue { background: rgba(59,130,246,0.12); color: var(--accent-bright); border: 1px solid rgba(59,130,246,0.25); }
+.pill.green { background: rgba(16,185,129,0.12); color: var(--success); border: 1px solid rgba(16,185,129,0.25); }
+.pill.amber { background: rgba(245,158,11,0.12); color: var(--warning); border: 1px solid rgba(245,158,11,0.25); }
+.pill.red { background: rgba(239,68,68,0.12); color: var(--danger); border: 1px solid rgba(239,68,68,0.25); }
+.pill.purple { background: rgba(139,92,246,0.12); color: var(--accent2); border: 1px solid rgba(139,92,246,0.25); }
+
+/* ===== SEARCH HIGHLIGHTS ===== */
+.search-highlight { background: rgba(245,158,11,0.25); border-radius: 2px; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 1024px) {
+  .main { padding: 32px 28px; }
+  .card-grid.cols-3 { grid-template-columns: repeat(2, 1fr); }
+  .cheat-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 768px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); }
+  .main { margin-left: 0; padding: 24px 16px; }
+  .mobile-menu-btn { display: flex; }
+  .search-bar input { width: 160px; }
+  .card-grid.cols-2, .card-grid.cols-3 { grid-template-columns: 1fr; }
+  .compare-row { grid-template-columns: 1fr; }
+  .cmd-meta { grid-template-columns: 1fr; }
+  h1, .hero h1 { font-size: 2rem; }
+  h2 { font-size: 1.5rem; }
+  .hero-stats { gap: 20px; }
+  .cheat-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  .header-controls { gap: 8px; }
+  .search-bar input { width: 120px; }
+}
+
+/* ===== SIDEBAR OVERLAY ===== */
+.sidebar-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.5); z-index: 850; backdrop-filter: blur(4px);
+}
+.sidebar-overlay.active { display: block; }
+
+/* ===== PROGRESS BAR ===== */
+.reading-progress {
+  position: fixed; top: var(--header-height); left: 0; right: 0;
+  height: 2px; background: var(--bg-secondary); z-index: 999;
+}
+.reading-progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); width: 0%; transition: width 0.1s; }
+
+/* ===== BACK TO TOP ===== */
+.back-top {
+  position: fixed; bottom: 24px; right: 24px;
+  width: 40px; height: 40px; border-radius: 50%;
+  background: var(--accent); color: white;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; box-shadow: 0 4px 16px rgba(59,130,246,0.4);
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.3s, transform 0.3s;
+  font-size: 0.85rem; border: none; z-index: 800;
+}
+.back-top.visible { opacity: 1; pointer-events: auto; }
+.back-top:hover { transform: translateY(-2px); }
+
+/* Dark mode Mermaid */
+.mermaid { font-family: var(--font-body); }
+</style>
+</head>
+<body>
+
+<!-- Reading Progress -->
+<div class="reading-progress"><div class="reading-progress-bar" id="readingBar"></div></div>
+
+<!-- Header -->
+<header class="header">
+  <a href="#intro" class="header-logo">
+    <div class="helm-icon"><i class="fas fa-anchor"></i></div>
+    Helm<span>Guide</span>
+  </a>
+  <div class="header-controls">
+    <div class="search-bar">
+      <i class="fas fa-search search-icon"></i>
+      <input type="text" id="searchInput" placeholder="Search topics..." autocomplete="off">
+      <div class="search-results" id="searchResults"></div>
+    </div>
+    <button class="theme-toggle" id="themeToggle" title="Toggle theme"><i class="fas fa-moon"></i></button>
+    <button class="mobile-menu-btn" id="menuBtn"><i class="fas fa-bars"></i></button>
+  </div>
+</header>
+
+<!-- Sidebar Overlay -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<!-- Sidebar -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-section">
+    <div class="sidebar-section-title">Getting Started</div>
+    <a href="#intro" class="sidebar-link"><i class="fas fa-home"></i> Introduction</a>
+    <a href="#architecture" class="sidebar-link"><i class="fas fa-sitemap"></i> Architecture</a>
+    <a href="#installation" class="sidebar-link"><i class="fas fa-download"></i> Installation</a>
+    <a href="#concepts" class="sidebar-link"><i class="fas fa-book"></i> Core Concepts</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-section-title">Commands</div>
+    <a href="#commands" class="sidebar-link"><i class="fas fa-terminal"></i> All Commands <span class="badge">30+</span></a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-section-title">Deep Dive</div>
+    <a href="#chart-deep-dive" class="sidebar-link"><i class="fas fa-layer-group"></i> Chart Deep Dive</a>
+    <a href="#production" class="sidebar-link"><i class="fas fa-server"></i> Production Best Practices</a>
+    <a href="#microservices" class="sidebar-link"><i class="fas fa-cubes"></i> Microservices</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-section-title">Troubleshooting</div>
+    <a href="#debugging" class="sidebar-link"><i class="fas fa-bug"></i> Debugging Guide <span class="badge">Critical</span></a>
+    <a href="#alternatives" class="sidebar-link"><i class="fas fa-balance-scale"></i> Helm vs Alternatives</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-section-title">Advanced</div>
+    <a href="#advanced" class="sidebar-link"><i class="fas fa-rocket"></i> Advanced Topics</a>
+    <a href="#interview" class="sidebar-link"><i class="fas fa-user-tie"></i> Interview Q&A</a>
+    <a href="#cheatsheet" class="sidebar-link"><i class="fas fa-clipboard-list"></i> Cheat Sheet</a>
+  </div>
+</nav>
+
+<!-- Main Content -->
+<main class="main">
+
+<!-- ==================== HERO ==================== -->
+<div class="hero" id="intro">
+  <div class="hero-badge"><i class="fas fa-anchor"></i> Helm v3 Complete Reference</div>
+  <h1>The Complete Helm Guide</h1>
+  <p class="hero-desc">Master Kubernetes package management from zero to production. Everything you need — architecture, commands, best practices, troubleshooting, and interview prep.</p>
+  <div class="hero-tags">
+    <span class="hero-tag">Helm v3</span>
+    <span class="hero-tag">Kubernetes</span>
+    <span class="hero-tag">Charts</span>
+    <span class="hero-tag">GitOps</span>
+    <span class="hero-tag">DevOps</span>
+    <span class="hero-tag">CI/CD</span>
+  </div>
+  <div class="hero-stats">
+    <div class="hero-stat"><span class="num">14</span><span class="label">Chapters</span></div>
+    <div class="hero-stat"><span class="num">30+</span><span class="label">Commands</span></div>
+    <div class="hero-stat"><span class="num">50+</span><span class="label">Examples</span></div>
+    <div class="hero-stat"><span class="num">20+</span><span class="label">Q&A Topics</span></div>
+  </div>
+</div>
+
+<!-- ==================== SECTION 1: INTRODUCTION ==================== -->
+<section class="section" id="intro-section">
+  <div class="section-header">
+    <span class="section-number">// 01</span>
+    <h2>Introduction to <span class="accent">Helm</span></h2>
+    <p>Understanding why Helm exists and the problems it solves in the Kubernetes ecosystem.</p>
+  </div>
+
+  <h3>What is Helm?</h3>
+  <p>Helm is the <strong>package manager for Kubernetes</strong> — the same way <code>apt</code> manages Debian packages or <code>npm</code> manages Node.js dependencies, Helm manages Kubernetes application deployments. It bundles all Kubernetes manifests (Deployments, Services, ConfigMaps, etc.) into a single, reusable unit called a <strong>Chart</strong>.</p>
+
+  <div class="callout info">
+    <span class="callout-icon"><i class="fas fa-info-circle"></i></span>
+    <div class="callout-content">
+      <strong>Official Definition</strong>
+      <p>Helm helps you manage Kubernetes applications — Helm Charts help you define, install, and upgrade even the most complex Kubernetes application.</p>
+    </div>
+  </div>
+
+  <h3>Why Helm Is Needed</h3>
+  <p>Without Helm, deploying a microservice to Kubernetes means maintaining dozens of YAML files. Adding a new environment means duplicating or manually editing all of them. Upgrading means tracking what changed. Helm solves all of these pain points.</p>
+
+  <div class="card-grid cols-3">
+    <div class="card">
+      <div class="card-icon blue"><i class="fas fa-file-code"></i></div>
+      <h4>YAML Sprawl</h4>
+      <p>A single service might need 8+ YAML files. Helm packages them as one atomic unit.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon purple"><i class="fas fa-recycle"></i></div>
+      <h4>Reusability</h4>
+      <p>Write once, deploy to dev/staging/prod by just changing values files.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon green"><i class="fas fa-history"></i></div>
+      <h4>Versioning & Rollback</h4>
+      <p>Every install is a release with history. Roll back to any previous state with one command.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon cyan"><i class="fas fa-share-alt"></i></div>
+      <h4>Sharing</h4>
+      <p>Package and share charts in repositories. Use community charts from Artifact Hub.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon amber"><i class="fas fa-sync-alt"></i></div>
+      <h4>Lifecycle Management</h4>
+      <p>Install, upgrade, test, rollback — Helm manages the full application lifecycle.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon blue"><i class="fas fa-code-branch"></i></div>
+      <h4>Dependency Management</h4>
+      <p>Charts can declare dependencies on other charts (e.g., PostgreSQL, Redis).</p>
+    </div>
+  </div>
+
+  <h3>Helm vs kubectl vs Kustomize</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Feature</th><th>kubectl</th><th>Kustomize</th><th>Helm</th></tr></thead>
+      <tbody>
+        <tr><td>Abstraction Level</td><td>Low (raw YAML)</td><td>Medium (overlays)</td><td>High (templates + values)</td></tr>
+        <tr><td>Templating</td><td><span class="no-icon">✗</span>None</td><td>Limited (patches)</td><td><span class="yes-icon">✓</span>Full Go templates</td></tr>
+        <tr><td>Package Distribution</td><td><span class="no-icon">✗</span>None</td><td><span class="no-icon">✗</span>None</td><td><span class="yes-icon">✓</span>Repositories</td></tr>
+        <tr><td>Rollback</td><td>Manual</td><td>Manual</td><td><span class="yes-icon">✓</span>Built-in</td></tr>
+        <tr><td>Release Tracking</td><td><span class="no-icon">✗</span>No</td><td><span class="no-icon">✗</span>No</td><td><span class="yes-icon">✓</span>Full history</td></tr>
+        <tr><td>Learning Curve</td><td>Low</td><td>Medium</td><td>Medium-High</td></tr>
+        <tr><td>Community Ecosystem</td><td>Massive</td><td>Growing</td><td>Massive (Artifact Hub)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Real-World Use Cases</h3>
+  <div class="card-grid cols-2">
+    <div class="card">
+      <h4><i class="fas fa-industry" style="color:var(--accent);margin-right:8px"></i>Enterprise Multi-Env Deployments</h4>
+      <p>Deploy the same application to dev, staging, and prod with environment-specific configurations via separate <code>values-dev.yaml</code>, <code>values-prod.yaml</code> files.</p>
+    </div>
+    <div class="card">
+      <h4><i class="fas fa-robot" style="color:var(--accent2);margin-right:8px"></i>CI/CD Pipelines</h4>
+      <p>GitHub Actions / Jenkins runs <code>helm upgrade --install</code> on every merge to main, enabling automated, idempotent deployments.</p>
+    </div>
+    <div class="card">
+      <h4><i class="fas fa-store" style="color:var(--accent3);margin-right:8px"></i>Internal Charts Library</h4>
+      <p>Organizations build internal chart repositories with company-standard boilerplate, enforcing security, observability, and resource policies.</p>
+    </div>
+    <div class="card">
+      <h4><i class="fas fa-cubes" style="color:var(--accent4);margin-right:8px"></i>Third-Party Installations</h4>
+      <p>Install Prometheus, Grafana, Cert-Manager, Nginx Ingress with a single <code>helm install</code> command — no YAML writing needed.</p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ==================== SECTION 2: ARCHITECTURE ==================== -->
+<section class="section" id="architecture">
+  <div class="section-header">
+    <span class="section-number">// 02</span>
+    <h2>Helm <span class="accent">Architecture</span></h2>
+    <p>Understanding the internal components that make Helm work.</p>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">// Helm Request Flow</div>
+    <div class="mermaid">
+flowchart LR
+  A([👤 Developer]) --> B[Helm CLI]
+  B --> C{Values + Templates}
+  C --> D[Rendered Manifests]
+  D --> E[Kubernetes API Server]
+  E --> F[(etcd)]
+  E --> G[Kubelet]
+  G --> H[Pod 1]
+  G --> I[Pod 2]
+  B --> J[(Release History\nSecrets/ConfigMaps)]
+  style A fill:#1e3a5f,stroke:#3b82f6,color:#e2e8f5
+  style B fill:#1e2d4a,stroke:#3b82f6,color:#60a5fa
+  style C fill:#1a2540,stroke:#8b5cf6,color:#a78bfa
+  style D fill:#1a2540,stroke:#8b5cf6,color:#a78bfa
+  style E fill:#1e3a5f,stroke:#06b6d4,color:#67e8f9
+  style F fill:#0f2a1e,stroke:#10b981,color:#6ee7b7
+  style J fill:#0f2a1e,stroke:#10b981,color:#6ee7b7
+    </div>
+  </div>
+
+  <div class="card-grid cols-2">
+    <div class="card">
+      <div class="card-icon blue"><i class="fas fa-terminal"></i></div>
+      <h4>Helm CLI</h4>
+      <p>The command-line tool you install locally. It reads charts, renders templates, communicates with the Kubernetes API server via <code>kubeconfig</code>, and stores release metadata as Kubernetes secrets.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon purple"><i class="fas fa-box"></i></div>
+      <h4>Charts</h4>
+      <p>A collection of files describing a related set of Kubernetes resources. A chart is a directory (or <code>.tgz</code> archive) with a specific structure: <code>Chart.yaml</code>, <code>values.yaml</code>, <code>templates/</code>, and optional <code>charts/</code> for dependencies.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon green"><i class="fas fa-tag"></i></div>
+      <h4>Releases</h4>
+      <p>Every time you install a chart, Helm creates a <strong>release</strong> — a specific instance with a name, namespace, and version. Multiple releases of the same chart can coexist (e.g., <code>myapp-dev</code> and <code>myapp-prod</code>).</p>
+    </div>
+    <div class="card">
+      <div class="card-icon cyan"><i class="fas fa-database"></i></div>
+      <h4>Repositories</h4>
+      <p>HTTP servers hosting packaged charts (<code>.tgz</code> files + an <code>index.yaml</code>). Public repos: <a href="https://artifacthub.io" target="_blank">Artifact Hub</a>. Private repos: ChartMuseum, Harbor, AWS ECR, GitHub Pages.</p>
+    </div>
+  </div>
+
+  <h3>Helm v2 vs Helm v3</h3>
+  <div class="callout danger">
+    <span class="callout-icon"><i class="fas fa-exclamation-triangle"></i></span>
+    <div class="callout-content">
+      <strong>Tiller is Gone in Helm v3</strong>
+      <p>Helm v2 required a server-side component called Tiller running in the cluster with broad permissions — a major security risk. Helm v3 eliminated Tiller entirely. If you see Tiller references, that's legacy Helm v2 content.</p>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Feature</th><th>Helm v2</th><th>Helm v3 (Current)</th></tr></thead>
+      <tbody>
+        <tr><td>Server Component</td><td>Tiller (ClusterAdmin)</td><td>None (direct API access)</td></tr>
+        <tr><td>Release Storage</td><td>ConfigMaps in kube-system</td><td>Secrets in release namespace</td></tr>
+        <tr><td>3-Way Merge</td><td>No</td><td>Yes</td></tr>
+        <tr><td>CRD Handling</td><td>Limited</td><td>Native crds/ directory</td></tr>
+        <tr><td>Namespace Scope</td><td>Cluster-wide</td><td>Per-namespace</td></tr>
+        <tr><td>Security</td><td>Tiller = full cluster access</td><td>Follows kubeconfig RBAC</td></tr>
+        <tr><td>JSON Schema Validation</td><td>No</td><td>Yes (values.schema.json)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">// Chart Directory Structure</div>
+    <div class="mermaid">
+graph TD
+  A[my-chart/] --> B[Chart.yaml]
+  A --> C[values.yaml]
+  A --> D[charts/]
+  A --> E[templates/]
+  A --> F[.helmignore]
+  A --> G[crds/]
+  E --> H[deployment.yaml]
+  E --> I[service.yaml]
+  E --> J[ingress.yaml]
+  E --> K[_helpers.tpl]
+  E --> L[NOTES.txt]
+  D --> M[postgresql/]
+  D --> N[redis/]
+  style A fill:#1e2d4a,stroke:#3b82f6,color:#60a5fa
+  style E fill:#1a2540,stroke:#8b5cf6,color:#a78bfa
+  style D fill:#0f2a1e,stroke:#10b981,color:#6ee7b7
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ==================== SECTION 3: INSTALLATION ==================== -->
+<section class="section" id="installation">
+  <div class="section-header">
+    <span class="section-number">// 03</span>
+    <h2>Installation <span class="accent">Guide</span></h2>
+    <p>Get Helm up and running on any platform in minutes.</p>
+  </div>
+
+  <div class="tabs">
+    <div class="tab-headers">
+      <button class="tab-btn active" onclick="switchTab('install', 'linux')"><i class="fab fa-linux"></i> Linux</button>
+      <button class="tab-btn" onclick="switchTab('install', 'mac')"><i class="fab fa-apple"></i> macOS</button>
+      <button class="tab-btn" onclick="switchTab('install', 'windows')"><i class="fab fa-windows"></i> Windows</button>
+      <button class="tab-btn" onclick="switchTab('install', 'binary')"><i class="fas fa-file-archive"></i> Binary</button>
+    </div>
+    <div id="install-linux" class="tab-panel active">
+      <h4>Install via Script (Recommended)</h4>
+      <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash">curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash</code></pre></div>
+      <h4>Install via Package Manager (apt)</h4>
+      <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash">curl https://baltocdn.com/helm/signing.asc | gpg --dearmor | sudo tee /usr/share/keyrings/helm.gpg > /dev/null
+sudo apt-get install apt-transport-https --yes
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/helm.gpg] https://baltocdn.com/helm/stable/debian/ all main" | sudo tee /etc/apt/sources.list.d/helm-stable-debian.list
+sudo apt-get update
+sudo apt-get install helm</code></pre></div>
+      <h4>Install via dnf/yum</h4>
+      <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash">sudo dnf install helm</code></pre></div>
+    </div>
+    <div id="install-mac" class="tab-panel">
+      <h4>Install via Homebrew (Recommended)</h4>
+      <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash">brew install helm</code></pre></div>
+      <h4>Install via MacPorts</h4>
+      <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash">sudo port install helm-3.11</code></pre></div>
+    </div>
+    <div id="install-windows" class="tab-panel">
+      <h4>Install via Chocolatey</h4>
+      <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash">choco install kubernetes-helm</code></pre></div>
+      <h4>Install via Scoop</h4>
+      <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash">scoop install helm</code></pre></div>
+      <h4>Install via Winget</h4>
+      <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash">winget install Helm.Helm</code></pre></div>
+    </div>
+    <div id="install-binary" class="tab-panel">
+      <h4>Manual Binary Installation</h4>
+      <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash"># Download from https://github.com/helm/helm/releases
+# Example for Linux amd64
+wget https://get.helm.sh/helm-v3.14.0-linux-amd64.tar.gz
+tar -zxvf helm-v3.14.0-linux-amd64.tar.gz
+sudo mv linux-amd64/helm /usr/local/bin/helm</code></pre></div>
+    </div>
+  </div>
+
+  <h3>Verify Installation</h3>
+  <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash">helm version
+# helm version --short
+# Expected: v3.14.x+...
+
+helm env  # Show Helm environment info</code></pre></div>
+
+  <h3>Setup Repositories</h3>
+  <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash"># Add stable community charts
+helm repo add stable https://charts.helm.sh/stable
+
+# Add Bitnami (most popular chart provider)
+helm repo add bitnami https://charts.bitnami.com/bitnami
+
+# Update local cache
+helm repo update
+
+# List configured repos
+helm repo list</code></pre></div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ==================== SECTION 4: CORE CONCEPTS ==================== -->
+<section class="section" id="concepts">
+  <div class="section-header">
+    <span class="section-number">// 04</span>
+    <h2>Core <span class="accent">Concepts</span></h2>
+    <p>The fundamental building blocks of Helm — master these and everything else follows.</p>
+  </div>
+
+  <div class="accordion open" id="acc-chart">
+    <div class="accordion-header" onclick="toggleAccordion(this)">
+      <div class="accordion-title"><i class="fas fa-box"></i> Chart — The Package</div>
+      <i class="fas fa-chevron-down accordion-chevron"></i>
+    </div>
+    <div class="accordion-body">
+      <p>A chart is a Helm package. It's a bundle of pre-configured Kubernetes resource templates. When you run <code>helm create myapp</code>, Helm generates a chart scaffold.</p>
+      <div class="code-block"><div class="code-header"><span class="code-lang">yaml</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-yaml"># Chart.yaml — Chart metadata
+apiVersion: v2
+name: myapp
+description: My Spring Boot Application
+type: application       # or 'library'
+version: 1.2.0          # Chart version (SemVer)
+appVersion: "2.0.1"     # Application version
+icon: https://example.com/icon.png
+keywords:
+  - spring-boot
+  - microservice
+maintainers:
+  - name: DevOps Team
+    email: devops@company.com
+dependencies:
+  - name: postgresql
+    version: "12.x.x"
+    repository: "https://charts.bitnami.com/bitnami"
+    condition: postgresql.enabled</code></pre></div>
+    </div>
+  </div>
+
+  <div class="accordion" id="acc-values">
+    <div class="accordion-header" onclick="toggleAccordion(this)">
+      <div class="accordion-title"><i class="fas fa-sliders-h"></i> values.yaml — Configuration</div>
+      <i class="fas fa-chevron-down accordion-chevron"></i>
+    </div>
+    <div class="accordion-body">
+      <p>The <code>values.yaml</code> file provides default configuration values. Templates reference these via <code>.Values.&lt;key&gt;</code>. Values can be overridden at install/upgrade time.</p>
+      <div class="code-block"><div class="code-header"><span class="code-lang">yaml</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-yaml"># values.yaml
+replicaCount: 2
+
+image:
+  repository: myregistry.io/myapp
+  tag: "1.2.0"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 8080
+
+ingress:
+  enabled: true
+  className: nginx
+  hosts:
+    - host: myapp.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+postgresql:
+  enabled: true
+  auth:
+    database: myapp_db</code></pre></div>
+      <h4>Override Values at Deploy Time</h4>
+      <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash"># Override individual values
+helm install myapp ./mychart --set image.tag=2.0.0 --set replicaCount=3
+
+# Override with a file (recommended for many values)
+helm install myapp ./mychart -f values-prod.yaml
+
+# Multiple value files (later files override earlier ones)
+helm install myapp ./mychart -f values.yaml -f values-prod.yaml</code></pre></div>
+    </div>
+  </div>
+
+  <div class="accordion" id="acc-templates">
+    <div class="accordion-header" onclick="toggleAccordion(this)">
+      <div class="accordion-title"><i class="fas fa-file-code"></i> Templates — Go Templating</div>
+      <i class="fas fa-chevron-down accordion-chevron"></i>
+    </div>
+    <div class="accordion-body">
+      <p>Helm templates are standard Kubernetes YAML files with Go template syntax. Helm uses the Go <code>text/template</code> engine with Sprig function library additions.</p>
+      <div class="code-block"><div class="code-header"><span class="code-lang">yaml</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-yaml"># templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "myapp.fullname" . }}
+  labels:
+    {{- include "myapp.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "myapp.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "myapp.selectorLabels" . | nindent 8 }}
+    spec:
+      containers:
+        - name: {{ .Chart.Name }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .Values.service.port }}
+          {{- if .Values.resources }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          {{- end }}
+          env:
+            - name: APP_ENV
+              value: {{ .Values.env | default "production" | quote }}
+            {{- range .Values.extraEnv }}
+            - name: {{ .name }}
+              value: {{ .value | quote }}
+            {{- end }}</code></pre></div>
+      <h4>Key Template Objects</h4>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Object</th><th>Accesses</th><th>Example</th></tr></thead>
+          <tbody>
+            <tr><td><code>.Values</code></td><td>values.yaml content</td><td><code>.Values.image.tag</code></td></tr>
+            <tr><td><code>.Chart</code></td><td>Chart.yaml metadata</td><td><code>.Chart.Name</code>, <code>.Chart.Version</code></td></tr>
+            <tr><td><code>.Release</code></td><td>Release info</td><td><code>.Release.Name</code>, <code>.Release.Namespace</code></td></tr>
+            <tr><td><code>.Files</code></td><td>Non-template files</td><td><code>.Files.Get "config.ini"</code></td></tr>
+            <tr><td><code>.Capabilities</code></td><td>K8s API info</td><td><code>.Capabilities.KubeVersion.Major</code></td></tr>
+            <tr><td><code>.Template</code></td><td>Current template</td><td><code>.Template.Name</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="accordion" id="acc-hooks">
+    <div class="accordion-header" onclick="toggleAccordion(this)">
+      <div class="accordion-title"><i class="fas fa-bolt"></i> Hooks — Lifecycle Events</div>
+      <i class="fas fa-chevron-down accordion-chevron"></i>
+    </div>
+    <div class="accordion-body">
+      <p>Hooks allow you to execute Jobs at specific points in the release lifecycle. Common use cases: running database migrations before upgrade, sending Slack notifications after deploy.</p>
+      <div class="code-block"><div class="code-header"><span class="code-lang">yaml</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-yaml"># templates/db-migrate-job.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "myapp.fullname" . }}-db-migrate
+  annotations:
+    "helm.sh/hook": pre-upgrade,pre-install  # Run before install/upgrade
+    "helm.sh/hook-weight": "-5"              # Execution order (lower = first)
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: db-migrate
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          command: ["./run-migrations.sh"]
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: myapp-db-secret
+                  key: url</code></pre></div>
+      <h4>Available Hook Types</h4>
+      <div class="badge-row">
+        <span class="pill blue">pre-install</span>
+        <span class="pill blue">post-install</span>
+        <span class="pill green">pre-upgrade</span>
+        <span class="pill green">post-upgrade</span>
+        <span class="pill amber">pre-delete</span>
+        <span class="pill amber">post-delete</span>
+        <span class="pill red">pre-rollback</span>
+        <span class="pill red">post-rollback</span>
+        <span class="pill purple">test</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="accordion" id="acc-deps">
+    <div class="accordion-header" onclick="toggleAccordion(this)">
+      <div class="accordion-title"><i class="fas fa-project-diagram"></i> Dependencies — Sub-charts</div>
+      <i class="fas fa-chevron-down accordion-chevron"></i>
+    </div>
+    <div class="accordion-body">
+      <p>Charts can depend on other charts. Dependencies are declared in <code>Chart.yaml</code> and downloaded to the <code>charts/</code> directory.</p>
+      <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash"># Download all dependencies defined in Chart.yaml
+helm dependency update ./mychart
+
+# Build dependencies (for charts in charts/ directory)
+helm dependency build ./mychart
+
+# List dependencies
+helm dependency list ./mychart</code></pre></div>
+      <div class="code-block"><div class="code-header"><span class="code-lang">yaml</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-yaml"># values.yaml — Override dependency values
+postgresql:
+  enabled: true
+  primary:
+    persistence:
+      size: 10Gi
+  auth:
+    username: myapp
+    database: myapp_db
+
+redis:
+  enabled: false  # Conditional dependency</code></pre></div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ==================== SECTION 5: COMMANDS ==================== -->
+<section class="section" id="commands">
+  <div class="section-header">
+    <span class="section-number">// 05</span>
+    <h2>Helm <span class="accent">Commands</span></h2>
+    <p>Comprehensive reference for every important Helm command with real-world context.</p>
+  </div>
+
+  <h3><i class="fas fa-play-circle" style="color:var(--success);margin-right:8px"></i>Basic Commands</h3>
+
+  <div class="cmd-card">
+    <div class="cmd-header">
+      <span class="cmd-name">helm create</span>
+      <div class="cmd-tags"><span class="tag basic">Basic</span></div>
+    </div>
+    <p class="cmd-desc">Scaffold a new chart with the standard directory structure and example templates.</p>
+    <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash">helm create myapp
+
+# Generates:
+# myapp/
+# ├── Chart.yaml
+# ├── values.yaml
+# ├── charts/
+# └── templates/
+#     ├── deployment.yaml
+#     ├── service.yaml
+#     ├── ingress.yaml
+#     ├── _helpers.tpl
+#     └── NOTES.txt</code></pre></div>
+    <div class="cmd-meta">
+      <div class="cmd-meta-item"><div class="cmd-meta-label">When to use</div><div class="cmd-meta-val">Starting a new project that will be deployed to Kubernetes</div></div>
+      <div class="cmd-meta-item"><div class="cmd-meta-label">Real-world scenario</div><div class="cmd-meta-val">Onboarding a new microservice into your Kubernetes platform</div></div>
+    </div>
+  </div>
+
+  <div class="cmd-card">
+    <div class="cmd-header">
+      <span class="cmd-name">helm install</span>
+      <div class="cmd-tags"><span class="tag basic">Basic</span></div>
+    </div>
+    <p class="cmd-desc">Install a chart as a named release into the cluster.</p>
+    <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash"># Basic install from local chart
+helm install myapp ./mychart
+
+# Install from repository
+helm install myapp bitnami/postgresql
+
+# Install with custom values
+helm install myapp ./mychart \
+  -f values-prod.yaml \
+  --set image.tag=2.1.0 \
+  --namespace production \
+  --create-namespace \
+  --wait \                    # Wait for all resources to be ready
+  --timeout 5m \              # Timeout for --wait
+  --atomic                    # Roll back on failure</code></pre></div>
+    <div class="cmd-meta">
+      <div class="cmd-meta-item"><div class="cmd-meta-label">When to use</div><div class="cmd-meta-val">First-time deployment of an application</div></div>
+      <div class="cmd-meta-item"><div class="cmd-meta-label">Real-world scenario</div><div class="cmd-meta-val">Deploying a new service in CI/CD pipeline with <code>--atomic</code> for safety</div></div>
+    </div>
+  </div>
+
+  <div class="cmd-card">
+    <div class="cmd-header">
+      <span class="cmd-name">helm upgrade</span>
+      <div class="cmd-tags"><span class="tag basic">Basic</span></div>
+    </div>
+    <p class="cmd-desc">Upgrade a release to a new chart version or change configuration values.</p>
+    <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash"># Upgrade existing release
+helm upgrade myapp ./mychart -f values-prod.yaml
+
+# Upgrade or install if not exists (idempotent — perfect for CI/CD)
+helm upgrade --install myapp ./mychart \
+  -f values-prod.yaml \
+  --set image.tag=$IMAGE_TAG \
+  --namespace production \
+  --create-namespace \
+  --atomic \
+  --cleanup-on-fail
+
+# Upgrade only if values changed (dry run first)
+helm upgrade myapp ./mychart --dry-run -f values-prod.yaml</code></pre></div>
+    <div class="cmd-meta">
+      <div class="cmd-meta-item"><div class="cmd-meta-label">When to use</div><div class="cmd-meta-val">Updating an existing deployment with new image, config, or chart version</div></div>
+      <div class="cmd-meta-item"><div class="cmd-meta-label">Pro Tip</div><div class="cmd-meta-val">Always use <code>--install</code> flag in CI/CD for idempotency — works for both first deploy and updates</div></div>
+    </div>
+  </div>
+
+  <div class="cmd-card">
+    <div class="cmd-header">
+      <span class="cmd-name">helm uninstall</span>
+      <div class="cmd-tags"><span class="tag basic">Basic</span></div>
+    </div>
+    <p class="cmd-desc">Remove a release and all its Kubernetes resources.</p>
+    <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash">helm uninstall myapp -n production
+
+# Keep history for debugging (don't purge secrets)
+helm uninstall myapp --keep-history -n production
+
+# Dry run — see what would be removed
+helm uninstall myapp --dry-run -n production</code></pre></div>
+    <div class="cmd-meta">
+      <div class="cmd-meta-item"><div class="cmd-meta-label">When to use</div><div class="cmd-meta-val">Tearing down an environment or removing a decommissioned service</div></div>
+      <div class="cmd-meta-item"><div class="cmd-meta-label">Warning</div><div class="cmd-meta-val">PVCs are NOT deleted by default — you must handle storage cleanup separately</div></div>
+    </div>
+  </div>
+
+  <div class="cmd-card">
+    <div class="cmd-header">
+      <span class="cmd-name">helm list</span>
+      <div class="cmd-tags"><span class="tag basic">Basic</span></div>
+    </div>
+    <p class="cmd-desc">List all releases in a namespace or across all namespaces.</p>
+    <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash">helm list                    # Current namespace
+helm list -n production      # Specific namespace
+helm list -A                 # All namespaces
+helm list --failed           # Only failed releases
+helm list --pending          # Only pending releases
+helm list -o json | jq .     # JSON output (for scripting)</code></pre></div>
+  </div>
+
+  <h3><i class="fas fa-database" style="color:var(--accent3);margin-right:8px"></i>Repository Commands</h3>
+
+  <div class="cmd-card">
+    <div class="cmd-header">
+      <span class="cmd-name">helm repo add / update / list / remove</span>
+      <div class="cmd-tags"><span class="tag repo">Repo</span></div>
+    </div>
+    <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash"># Add a repository
+helm repo add bitnami https://charts.bitnami.com/bitnami
+helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
+helm repo add cert-manager https://charts.jetstack.io
+
+# Update all repos (refresh cache)
+helm repo update
+
+# List configured repos
+helm repo list
+
+# Remove a repo
+helm repo remove bitnami
+
+# Search for charts in repos
+helm search repo nginx
+helm search repo bitnami/postgresql --versions  # All versions</code></pre></div>
+  </div>
+
+  <h3><i class="fas fa-bug" style="color:var(--warning);margin-right:8px"></i>Debugging & Inspection</h3>
+
+  <div class="cmd-card">
+    <div class="cmd-header">
+      <span class="cmd-name">helm lint</span>
+      <div class="cmd-tags"><span class="tag debug">Debug</span></div>
+    </div>
+    <p class="cmd-desc">Validate a chart for syntax errors and best practice violations before installing.</p>
+    <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash">helm lint ./mychart
+helm lint ./mychart -f values-prod.yaml  # Lint with specific values
+helm lint ./mychart --strict             # Fail on warnings too</code></pre></div>
+    <div class="cmd-meta">
+      <div class="cmd-meta-item"><div class="cmd-meta-label">When to use</div><div class="cmd-meta-val">In CI/CD before packaging or deploying — catches YAML errors early</div></div>
+      <div class="cmd-meta-item"><div class="cmd-meta-label">Real-world scenario</div><div class="cmd-meta-val">Pre-commit hook to prevent broken charts from reaching the cluster</div></div>
+    </div>
+  </div>
+
+  <div class="cmd-card">
+    <div class="cmd-header">
+      <span class="cmd-name">helm template</span>
+      <div class="cmd-tags"><span class="tag debug">Debug</span></div>
+    </div>
+    <p class="cmd-desc">Render chart templates locally without deploying — essential for debugging template logic.</p>
+    <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash"># Render all templates
+helm template myapp ./mychart
+
+# Render with specific values
+helm template myapp ./mychart -f values-prod.yaml --set image.tag=2.0.0
+
+# Render specific template file
+helm template myapp ./mychart -s templates/deployment.yaml
+
+# Output to file for review
+helm template myapp ./mychart > rendered.yaml && cat rendered.yaml
+
+# Validate against live cluster API
+helm template myapp ./mychart --validate</code></pre></div>
+  </div>
+
+  <div class="cmd-card">
+    <div class="cmd-header">
+      <span class="cmd-name">helm get / helm status / helm history</span>
+      <div class="cmd-tags"><span class="tag debug">Debug</span></div>
+    </div>
+    <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash"># Get everything about a release
+helm get all myapp -n production
+
+# Get rendered manifest for running release
+helm get manifest myapp -n production
+
+# Get values used in current release
+helm get values myapp -n production
+helm get values myapp -n production --all  # Includes computed defaults
+
+# Release status
+helm status myapp -n production
+
+# Release history (all revisions)
+helm history myapp -n production
+
+# Get specific revision
+helm get manifest myapp -n production --revision 3</code></pre></div>
+  </div>
+
+  <h3><i class="fas fa-rocket" style="color:var(--accent2);margin-right:8px"></i>Advanced Commands</h3>
+
+  <div class="cmd-card">
+    <div class="cmd-header">
+      <span class="cmd-name">helm rollback</span>
+      <div class="cmd-tags"><span class="tag advanced">Advanced</span></div>
+    </div>
+    <p class="cmd-desc">Roll back a release to a previous revision. One of Helm's most powerful safety features.</p>
+    <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash"># See available revisions
+helm history myapp -n production
+
+# Roll back to previous revision
+helm rollback myapp -n production
+
+# Roll back to specific revision
+helm rollback myapp 3 -n production
+
+# Roll back with wait
+helm rollback myapp 3 -n production --wait --timeout 5m</code></pre></div>
+    <div class="callout warning">
+      <span class="callout-icon"><i class="fas fa-exclamation-triangle"></i></span>
+      <div class="callout-content">
+        <strong>Rollback vs Database</strong>
+        <p>Helm rollback only reverts Kubernetes resources. If your upgrade ran a database migration hook, the DB schema is NOT rolled back. Always have a DB rollback plan.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="cmd-card">
+    <div class="cmd-header">
+      <span class="cmd-name">helm package / helm push</span>
+      <div class="cmd-tags"><span class="tag advanced">Advanced</span></div>
+    </div>
+    <p class="cmd-desc">Package a chart into a versioned archive and push it to a repository.</p>
+    <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash"># Package chart into .tgz
+helm package ./mychart                    # Uses version from Chart.yaml
+helm package ./mychart --version 2.0.0   # Override version
+
+# Sign the package
+helm package ./mychart --sign --key 'John Doe' --keyring ~/.gnupg/secring.gpg
+
+# Push to OCI registry (Helm v3.8+)
+helm push mychart-2.0.0.tgz oci://registry.example.com/charts
+
+# Push to ChartMuseum
+curl --data-binary "@mychart-2.0.0.tgz" http://chartmuseum.example.com/api/charts</code></pre></div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ==================== SECTION 6: CHART DEEP DIVE ==================== -->
+<section class="section" id="chart-deep-dive">
+  <div class="section-header">
+    <span class="section-number">// 06</span>
+    <h2>Chart <span class="accent">Deep Dive</span></h2>
+    <p>Master the internals of Helm chart authoring — templates, helpers, conditionals, loops.</p>
+  </div>
+
+  <h3>_helpers.tpl — Named Templates</h3>
+  <p>The <code>_helpers.tpl</code> file defines reusable named templates (partials) using the <code>define</code> action. Template names starting with <code>_</code> are not rendered as separate resources.</p>
+  <div class="code-block"><div class="code-header"><span class="code-lang">yaml</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-yaml">{{/*
+Expand the name of the chart.
+*/}}
+{{- define "myapp.name" -}}
+{{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix "-" }}
+{{- end }}
+
+{{/*
+Create a default fully qualified app name.
+*/}}
+{{- define "myapp.fullname" -}}
+{{- if .Values.fullnameOverride }}
+{{- .Values.fullnameOverride | trunc 63 | trimSuffix "-" }}
+{{- else }}
+{{- $name := default .Chart.Name .Values.nameOverride }}
+{{- printf "%s-%s" .Release.Name $name | trunc 63 | trimSuffix "-" }}
+{{- end }}
+{{- end }}
+
+{{/*
+Common labels — used by all resources
+*/}}
+{{- define "myapp.labels" -}}
+helm.sh/chart: {{ include "myapp.chart" . }}
+{{ include "myapp.selectorLabels" . }}
+{{- if .Chart.AppVersion }}
+app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+{{- end }}
+app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- end }}
+
+{{/*
+Selector labels
+*/}}
+{{- define "myapp.selectorLabels" -}}
+app.kubernetes.io/name: {{ include "myapp.name" . }}
+app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end }}</code></pre></div>
+
+  <h3>Conditional Rendering</h3>
+  <div class="code-block"><div class="code-header"><span class="code-lang">yaml</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-yaml"># templates/ingress.yaml
+{{- if .Values.ingress.enabled -}}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "myapp.fullname" . }}
+  {{- with .Values.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- if .Values.ingress.className }}
+  ingressClassName: {{ .Values.ingress.className }}
+  {{- end }}
+  rules:
+    {{- range .Values.ingress.hosts }}
+    - host: {{ .host | quote }}
+      http:
+        paths:
+          {{- range .paths }}
+          - path: {{ .path }}
+            pathType: {{ .pathType }}
+            backend:
+              service:
+                name: {{ include "myapp.fullname" $ }}
+                port:
+                  number: {{ $.Values.service.port }}
+          {{- end }}
+    {{- end }}
+{{- end }}</code></pre></div>
+
+  <h3>Loops in Templates</h3>
+  <div class="code-block"><div class="code-header"><span class="code-lang">yaml</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-yaml"># Iterate over env vars
+env:
+  {{- range $key, $value := .Values.env }}
+  - name: {{ $key }}
+    value: {{ $value | quote }}
+  {{- end }}
+
+# Iterate over a list with index
+{{- range $index, $host := .Values.ingress.hosts }}
+- host: {{ $host }}
+{{- end }}
+
+# Range over configmap entries
+{{- range $path, $content := .Files.Glob "config/*.conf" }}
+  {{ $path | base }}: |
+    {{- $content | nindent 4 }}
+{{- end }}</code></pre></div>
+
+  <h3>Values Best Practices</h3>
+  <div class="card-grid cols-2">
+    <div class="card">
+      <h4><i class="fas fa-check-circle" style="color:var(--success);margin-right:6px"></i>Do's</h4>
+      <ul>
+        <li>Use hierarchical structure (nested keys)</li>
+        <li>Provide sensible defaults for all values</li>
+        <li>Document each value with comments</li>
+        <li>Use <code>values.schema.json</code> for validation</li>
+        <li>Keep secrets out of values.yaml</li>
+        <li>Use <code>tpl</code> for dynamic values</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4><i class="fas fa-times-circle" style="color:var(--danger);margin-right:6px"></i>Don'ts</h4>
+      <ul>
+        <li>Don't hardcode image registry URLs</li>
+        <li>Don't store passwords in values.yaml</li>
+        <li>Don't use deeply nested structures (&gt;4 levels)</li>
+        <li>Don't break backward compatibility without bumping major version</li>
+        <li>Don't duplicate values across env files</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="pro-tip">
+    <div class="pro-tip-label"><i class="fas fa-star"></i> Pro Tip</div>
+    <p>Use <code>helm template . --debug 2>&1 | less</code> to see the full rendering output including errors. The <code>--debug</code> flag prints template execution traces that are invaluable for debugging complex conditionals and loops.</p>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ==================== SECTION 7: PRODUCTION BEST PRACTICES ==================== -->
+<section class="section" id="production">
+  <div class="section-header">
+    <span class="section-number">// 07</span>
+    <h2>Production <span class="accent">Best Practices</span></h2>
+    <p>Battle-tested patterns from production Kubernetes environments.</p>
+  </div>
+
+  <h3>Environment-Specific Values</h3>
+  <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash"># Recommended file structure
+my-service/
+├── charts/
+│   └── myapp/           # The Helm chart
+├── envs/
+│   ├── values-dev.yaml
+│   ├── values-staging.yaml
+│   └── values-prod.yaml
+
+# Deploy to each environment
+helm upgrade --install myapp ./charts/myapp \
+  -f ./charts/myapp/values.yaml \         # Defaults
+  -f ./envs/values-prod.yaml \            # Overrides
+  --namespace prod \
+  --create-namespace</code></pre></div>
+  <div class="code-block"><div class="code-header"><span class="code-lang">yaml</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-yaml"># values-prod.yaml — Production overrides only
+replicaCount: 5
+
+image:
+  tag: "1.8.2"
+
+resources:
+  limits:
+    cpu: 2000m
+    memory: 2Gi
+  requests:
+    cpu: 500m
+    memory: 512Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 5
+  maxReplicas: 20
+
+ingress:
+  hosts:
+    - host: api.mycompany.com</code></pre></div>
+
+  <h3>Secrets Management</h3>
+  <div class="callout danger">
+    <span class="callout-icon"><i class="fas fa-shield-alt"></i></span>
+    <div class="callout-content">
+      <strong>Never store secrets in values.yaml or Chart source</strong>
+      <p>Even encrypted values files should be treated carefully. Use external secret management: Vault, AWS Secrets Manager, or the External Secrets Operator.</p>
+    </div>
+  </div>
+  <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash"># Option 1: helm-secrets plugin (uses SOPS/GPG encryption)
+helm plugin install https://github.com/jkroepke/helm-secrets
+helm secrets upgrade --install myapp ./mychart \
+  -f secrets.enc.yaml          # Encrypted file — decrypted at runtime
+
+# Option 2: Pass secrets via --set at CI/CD time (from CI secret store)
+helm upgrade --install myapp ./mychart \
+  --set database.password=$DB_PASSWORD    # Inject from CI environment
+
+# Option 3: Pre-create Kubernetes secrets, reference in values
+# (External Secrets Operator pattern)
+helm upgrade --install myapp ./mychart \
+  --set database.existingSecret=myapp-db-secret</code></pre></div>
+
+  <h3>CI/CD Integration</h3>
+  <div class="tabs">
+    <div class="tab-headers">
+      <button class="tab-btn active" onclick="switchTab('cicd', 'gha')">GitHub Actions</button>
+      <button class="tab-btn" onclick="switchTab('cicd', 'jenkins')">Jenkins</button>
+    </div>
+    <div id="cicd-gha" class="tab-panel active">
+      <div class="code-block"><div class="code-header"><span class="code-lang">yaml</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-yaml"># .github/workflows/deploy.yml
+name: Deploy to Kubernetes
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v3
+        with:
+          version: v3.14.0
+
+      - name: Configure kubectl
+        uses: azure/k8s-set-context@v3
+        with:
+          kubeconfig: ${{ secrets.KUBECONFIG }}
+
+      - name: Lint Helm Chart
+        run: helm lint ./charts/myapp -f ./envs/values-prod.yaml
+
+      - name: Deploy
+        run: |
+          helm upgrade --install myapp ./charts/myapp \
+            -f ./envs/values-prod.yaml \
+            --set image.tag=${{ github.sha }} \
+            --namespace production \
+            --create-namespace \
+            --atomic \
+            --timeout 5m</code></pre></div>
+    </div>
+    <div id="cicd-jenkins" class="tab-panel">
+      <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash"># Jenkinsfile (Declarative Pipeline)
+pipeline {
+  agent any
+  environment {
+    KUBECONFIG = credentials('kubeconfig-prod')
+    IMAGE_TAG  = "${env.GIT_COMMIT}"
+  }
+  stages {
+    stage('Lint') {
+      steps {
+        sh 'helm lint ./charts/myapp -f ./envs/values-prod.yaml'
+      }
+    }
+    stage('Deploy') {
+      steps {
+        sh """
+          helm upgrade --install myapp ./charts/myapp \
+            -f ./envs/values-prod.yaml \
+            --set image.tag=${IMAGE_TAG} \
+            --namespace production \
+            --atomic
+        """
+      }
+    }
+  }
+}</code></pre></div>
+    </div>
+  </div>
+
+  <h3>Versioning Strategy</h3>
+  <div class="callout tip">
+    <span class="callout-icon"><i class="fas fa-lightbulb"></i></span>
+    <div class="callout-content">
+      <strong>Separate chart version from app version</strong>
+      <p>In <code>Chart.yaml</code>, <code>version</code> tracks chart changes, <code>appVersion</code> tracks the app binary. A chart can change (e.g., fix a resource limit) without the app version changing.</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Bump</th><th>When</th><th>Example</th></tr></thead>
+      <tbody>
+        <tr><td>PATCH (0.0.x)</td><td>Bug fixes, minor template corrections</td><td>1.2.3 → 1.2.4</td></tr>
+        <tr><td>MINOR (0.x.0)</td><td>New optional features, new values</td><td>1.2.0 → 1.3.0</td></tr>
+        <tr><td>MAJOR (x.0.0)</td><td>Breaking changes to values structure</td><td>1.0.0 → 2.0.0</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ==================== SECTION 8: MICROSERVICES ==================== -->
+<section class="section" id="microservices">
+  <div class="section-header">
+    <span class="section-number">// 08</span>
+    <h2>Helm + <span class="accent">Microservices</span></h2>
+    <p>Deploying multiple services with Helm — patterns for real-world distributed systems.</p>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">// Microservices Deployment Architecture</div>
+    <div class="mermaid">
+flowchart TB
+  subgraph Dev["👤 Developer / CI-CD"]
+    A[GitHub Actions] --> B[helm upgrade --install]
+  end
+  subgraph Charts["📦 Chart Repository"]
+    C[api-gateway chart]
+    D[user-service chart]
+    E[order-service chart]
+    F[notification-service chart]
+  end
+  B --> C & D & E & F
+  subgraph K8s["☸️ Kubernetes Cluster"]
+    subgraph NS["namespace: production"]
+      G[API Gateway\nDeployment]
+      H[User Service\nDeployment]
+      I[Order Service\nDeployment]
+      J[Notification\nDeployment]
+      K[(PostgreSQL\nStatefulSet)]
+      L[(Redis\nStatefulSet)]
+    end
+  end
+  C --> G
+  D --> H
+  E --> I
+  F --> J
+  H & I --> K
+  I & J --> L
+  style Dev fill:#1a2540,stroke:#3b82f6
+  style Charts fill:#1e3a5f,stroke:#8b5cf6
+  style K8s fill:#0f2a1e,stroke:#10b981
+    </div>
+  </div>
+
+  <h3>Strategy 1: One Chart Per Service</h3>
+  <p>Each microservice has its own chart. This gives maximum flexibility and independent versioning. Deploy each with a separate Helm release.</p>
+  <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash"># Deploy each service independently
+helm upgrade --install api-gateway   ./charts/api-gateway   -f values-prod.yaml
+helm upgrade --install user-service  ./charts/user-service  -f values-prod.yaml
+helm upgrade --install order-service ./charts/order-service -f values-prod.yaml
+
+# Or automate with a script
+for svc in api-gateway user-service order-service notification-service; do
+  helm upgrade --install $svc ./charts/$svc \
+    -f ./charts/$svc/values.yaml \
+    -f ./envs/$svc-prod.yaml \
+    --namespace production \
+    --atomic
+done</code></pre></div>
+
+  <h3>Strategy 2: Umbrella Chart</h3>
+  <p>An umbrella chart groups multiple sub-charts. One <code>helm install</code> deploys everything. Best for tightly coupled systems or environment provisioning.</p>
+  <div class="code-block"><div class="code-header"><span class="code-lang">yaml</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-yaml"># platform/Chart.yaml (Umbrella Chart)
+apiVersion: v2
+name: my-platform
+version: 1.0.0
+dependencies:
+  - name: api-gateway
+    version: "2.x.x"
+    repository: "oci://registry.company.com/charts"
+  - name: user-service
+    version: "1.x.x"
+    repository: "oci://registry.company.com/charts"
+  - name: order-service
+    version: "3.x.x"
+    repository: "oci://registry.company.com/charts"
+  - name: postgresql
+    version: "12.x.x"
+    repository: "https://charts.bitnami.com/bitnami"</code></pre></div>
+  <div class="code-block"><div class="code-header"><span class="code-lang">yaml</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-yaml"># platform/values.yaml
+api-gateway:
+  replicaCount: 3
+  image:
+    tag: "2.1.0"
+
+user-service:
+  replicaCount: 2
+  image:
+    tag: "1.5.0"
+  postgresql:
+    enabled: false  # Use shared PostgreSQL
+
+postgresql:
+  enabled: true
+  auth:
+    database: platform_db</code></pre></div>
+  <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash"># Deploy the entire platform with one command
+helm dependency update ./platform
+helm upgrade --install my-platform ./platform -f values-prod.yaml -n production</code></pre></div>
+
+  <h3>Strategy 3: Helmfile</h3>
+  <p>Helmfile orchestrates multiple Helm releases declaratively — like a Dockerfile but for your entire cluster state.</p>
+  <div class="code-block"><div class="code-header"><span class="code-lang">yaml</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-yaml"># helmfile.yaml
+repositories:
+  - name: bitnami
+    url: https://charts.bitnami.com/bitnami
+
+environments:
+  production:
+    values:
+      - env: production
+
+releases:
+  - name: api-gateway
+    chart: ./charts/api-gateway
+    namespace: production
+    values:
+      - ./envs/{{ .Environment.Name }}/api-gateway.yaml
+
+  - name: user-service
+    chart: ./charts/user-service
+    namespace: production
+    needs:
+      - production/postgresql   # Deploy after PostgreSQL is ready
+
+  - name: postgresql
+    chart: bitnami/postgresql
+    version: "12.x.x"
+    namespace: production</code></pre></div>
+  <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash">helmfile -e production sync   # Deploy everything
+helmfile -e production diff   # Preview changes
+helmfile -e production apply  # Apply only changes</code></pre></div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ==================== SECTION 9: DEBUGGING ==================== -->
+<section class="section" id="debugging">
+  <div class="section-header">
+    <span class="section-number">// 09</span>
+    <h2>Debugging & <span class="accent">Troubleshooting</span></h2>
+    <p>Real-world problems and systematic approaches to resolve them.</p>
+  </div>
+
+  <div class="callout danger">
+    <span class="callout-icon"><i class="fas fa-fire"></i></span>
+    <div class="callout-content">
+      <strong>Critical Section — Read This First</strong>
+      <p>When something breaks in production, you need a systematic approach. Always follow: Observe → Diagnose → Fix → Verify. Never blindly retry a failed <code>helm upgrade</code>.</p>
+    </div>
+  </div>
+
+  <div class="diagram-wrap">
+    <div class="diagram-title">// Helm Debugging Decision Tree</div>
+    <div class="mermaid">
+flowchart TD
+  A([🚨 Helm Issue]) --> B{What failed?}
+  B --> C[Install/Upgrade\nfailed]
+  B --> D[Pods not\nstarting]
+  B --> E[Wrong values\napplied]
+  B --> F[Template\nrender error]
+
+  C --> C1[helm status RELEASE]
+  C1 --> C2{Release state?}
+  C2 -->|failed| C3[helm rollback RELEASE]
+  C2 -->|pending-upgrade| C4[Wait or force rollback]
+
+  D --> D1[kubectl get pods -n NS]
+  D1 --> D2[kubectl describe pod POD]
+  D2 --> D3{Reason?}
+  D3 -->|ImagePullBackOff| D4[Check image tag/registry]
+  D3 -->|CrashLoopBackOff| D5[kubectl logs POD]
+  D3 -->|Pending| D6[kubectl describe node]
+
+  E --> E1[helm get values RELEASE]
+  E1 --> E2[Compare expected vs actual]
+  E2 --> E3[helm upgrade with correct --set]
+
+  F --> F1[helm template . --debug]
+  F1 --> F2[Check YAML syntax]
+  F2 --> F3[helm lint ./chart]
+
+  style A fill:#3b0a0a,stroke:#ef4444,color:#fca5a5
+  style C fill:#1e2d4a,stroke:#3b82f6,color:#93c5fd
+  style D fill:#1a3a1a,stroke:#10b981,color:#6ee7b7
+  style E fill:#3a2c0a,stroke:#f59e0b,color:#fcd34d
+  style F fill:#2a1a3a,stroke:#8b5cf6,color:#c4b5fd
+    </div>
+  </div>
+
+  <h3>Problem: Chart Not Installing</h3>
+  <div class="accordion open">
+    <div class="accordion-header" onclick="toggleAccordion(this)">
+      <div class="accordion-title"><i class="fas fa-times-circle" style="color:var(--danger)"></i> Release in "failed" or "pending" state</div>
+      <i class="fas fa-chevron-down accordion-chevron"></i>
+    </div>
+    <div class="accordion-body">
+      <div class="step-list">
+        <div class="step-item">
+          <div class="step-num">1</div>
+          <div class="step-content">
+            <h4>Check release status</h4>
+            <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash">helm status myapp -n production
+helm history myapp -n production</code></pre></div>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">2</div>
+          <div class="step-content">
+            <h4>Check Kubernetes events</h4>
+            <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash">kubectl get events -n production --sort-by='.lastTimestamp' | tail -20</code></pre></div>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">3</div>
+          <div class="step-content">
+            <h4>If stuck in pending-upgrade, force rollback</h4>
+            <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash">helm rollback myapp -n production
+# Or uninstall and reinstall if no history
+helm uninstall myapp --keep-history -n production</code></pre></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="accordion">
+    <div class="accordion-header" onclick="toggleAccordion(this)">
+      <div class="accordion-title"><i class="fas fa-exclamation-circle" style="color:var(--warning)"></i> Pods Not Starting After Deploy</div>
+      <i class="fas fa-chevron-down accordion-chevron"></i>
+    </div>
+    <div class="accordion-body">
+      <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash"># 1. Get pod status
+kubectl get pods -n production -l app.kubernetes.io/instance=myapp
+
+# 2. Describe the problematic pod
+kubectl describe pod myapp-xxxxx -n production
+
+# 3. Check container logs
+kubectl logs myapp-xxxxx -n production
+kubectl logs myapp-xxxxx -n production --previous  # Previous crash logs
+
+# 4. Common issues & fixes:
+# ImagePullBackOff → Wrong image tag or missing imagePullSecret
+kubectl get pod myapp-xxxxx -o jsonpath='{.spec.containers[0].image}'
+
+# CrashLoopBackOff → App crashing, check logs above
+# OOMKilled → Increase memory limits in values.yaml
+kubectl describe pod myapp-xxxxx | grep -A5 "OOM"
+
+# Pending → Node scheduling issues
+kubectl describe pod myapp-xxxxx | grep "Events:" -A10</code></pre></div>
+    </div>
+  </div>
+
+  <div class="accordion">
+    <div class="accordion-header" onclick="toggleAccordion(this)">
+      <div class="accordion-title"><i class="fas fa-code" style="color:var(--accent2)"></i> Template Rendering Errors</div>
+      <i class="fas fa-chevron-down accordion-chevron"></i>
+    </div>
+    <div class="accordion-body">
+      <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash"># Render templates locally and inspect errors
+helm template myapp ./mychart --debug 2>&1 | less
+
+# Test with specific values
+helm template myapp ./mychart -f values-prod.yaml --debug
+
+# Common template errors:
+# Error: function "nonexistent" not defined
+#   → Typo in function name, check Sprig docs
+
+# Error: wrong type for value; expected float64; got string
+#   → Wrap value in int or float64: {{ .Values.port | int }}
+
+# Error: nil pointer evaluating interface{}.tag
+#   → Use default: {{ .Values.image.tag | default "latest" }}
+
+# Validate against live cluster schema
+helm template myapp ./mychart --validate</code></pre></div>
+    </div>
+  </div>
+
+  <div class="accordion">
+    <div class="accordion-header" onclick="toggleAccordion(this)">
+      <div class="accordion-title"><i class="fas fa-history" style="color:var(--accent3)"></i> Rollback Failures</div>
+      <i class="fas fa-chevron-down accordion-chevron"></i>
+    </div>
+    <div class="accordion-body">
+      <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash"># Check available revisions
+helm history myapp -n production
+
+# Check what was deployed in a specific revision
+helm get manifest myapp -n production --revision 3
+
+# Rollback to specific working revision
+helm rollback myapp 3 -n production --wait
+
+# If rollback itself fails (e.g., schema incompatibility)
+# Manually patch the resources:
+kubectl set image deployment/myapp myapp=myapp:1.8.2 -n production
+
+# Nuclear option: uninstall and reinstall
+helm uninstall myapp -n production --keep-history
+helm install myapp ./mychart -f values-stable.yaml -n production</code></pre></div>
+    </div>
+  </div>
+
+  <div class="accordion">
+    <div class="accordion-header" onclick="toggleAccordion(this)">
+      <div class="accordion-title"><i class="fas fa-cogs" style="color:var(--accent)"></i> Wrong Values Applied</div>
+      <i class="fas fa-chevron-down accordion-chevron"></i>
+    </div>
+    <div class="accordion-body">
+      <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash"># See values used in current release
+helm get values myapp -n production
+
+# See ALL computed values including defaults
+helm get values myapp -n production --all
+
+# Compare rendered manifest against running resources
+helm get manifest myapp -n production > rendered.yaml
+kubectl get deployment myapp -n production -o yaml > actual.yaml
+diff rendered.yaml actual.yaml
+
+# If values were applied via --set, they take precedence over files
+# Upgrade with corrected values
+helm upgrade myapp ./mychart -f values-prod.yaml --reuse-values
+# Note: --reuse-values reuses previous values, then applies new ones on top</code></pre></div>
+    </div>
+  </div>
+
+  <h3>Common Error Messages Decoded</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Error</th><th>Cause</th><th>Fix</th></tr></thead>
+      <tbody>
+        <tr><td><code>Error: INSTALLATION FAILED: cannot re-use a name that is still in use</code></td><td>Release name already exists</td><td>Use <code>helm upgrade --install</code> or uninstall first</td></tr>
+        <tr><td><code>Error: UPGRADE FAILED: another operation (install/upgrade/rollback) is in progress</code></td><td>Previous operation hung</td><td>Wait, or manually delete the pending secret in the namespace</td></tr>
+        <tr><td><code>Error: rendered manifests contain a resource that already exists</code></td><td>Resource created outside Helm</td><td>Add <code>--force</code> or adopt resource with annotation</td></tr>
+        <tr><td><code>Error: context deadline exceeded</code></td><td>Kubernetes API timeout</td><td>Check cluster health, increase <code>--timeout</code></td></tr>
+        <tr><td><code>Error: release: not found</code></td><td>Wrong namespace or release name</td><td>Add <code>-n &lt;namespace&gt;</code>, check <code>helm list -A</code></td></tr>
+        <tr><td><code>Error: chart requires kubeVersion: >=1.21</code></td><td>Cluster version too old</td><td>Upgrade cluster or use older chart version</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ==================== SECTION 10: ALTERNATIVES ==================== -->
+<section class="section" id="alternatives">
+  <div class="section-header">
+    <span class="section-number">// 10</span>
+    <h2>Helm vs <span class="accent">Alternatives</span></h2>
+    <p>Honest comparison to help you choose the right tool for your situation.</p>
+  </div>
+
+  <h3>Helm vs Kustomize</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Aspect</th><th>Helm</th><th>Kustomize</th></tr></thead>
+      <tbody>
+        <tr><td>Approach</td><td>Templating (Go templates + values)</td><td>Overlay / patching (no templates)</td></tr>
+        <tr><td>Complexity</td><td>More complex, more powerful</td><td>Simpler to learn, limited power</td></tr>
+        <tr><td>Distribution</td><td>Package + publish charts</td><td>Git-native, no packaging</td></tr>
+        <tr><td>Rollback</td><td>Built-in release history</td><td>None (use GitOps)</td></tr>
+        <tr><td>Kubernetes Native</td><td>CLI tool + CRDs</td><td>Built into kubectl since 1.14</td></tr>
+        <tr><td>Secrets Support</td><td>Via plugins (helm-secrets)</td><td>Via plugins (KSOPS)</td></tr>
+        <tr><td>GitOps Fit</td><td>Good (with Flux/ArgoCD)</td><td>Excellent (ArgoCD loves it)</td></tr>
+        <tr><td>Best For</td><td>Complex apps, shared packages</td><td>Simple config variations, GitOps-first</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Helm vs Terraform</h3>
+  <div class="callout info">
+    <span class="callout-icon"><i class="fas fa-info-circle"></i></span>
+    <div class="callout-content">
+      <strong>Not actually competing tools</strong>
+      <p>Many teams use both: Terraform provisions the Kubernetes cluster and cloud resources; Helm deploys applications into it. The Terraform Helm provider lets you manage Helm releases from Terraform if you want a single tool.</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Aspect</th><th>Helm</th><th>Terraform</th></tr></thead>
+      <tbody>
+        <tr><td>Domain</td><td>Kubernetes application packaging</td><td>Infrastructure provisioning (cloud, VMs, DBs)</td></tr>
+        <tr><td>State Management</td><td>K8s secrets (release state)</td><td>State file (local or remote backend)</td></tr>
+        <tr><td>Rollback</td><td>Built-in</td><td>State-based (complex)</td></tr>
+        <tr><td>Drift Detection</td><td>Limited</td><td>Excellent (<code>terraform plan</code>)</td></tr>
+        <tr><td>Use Together</td><td colspan="2">Terraform creates EKS cluster → Helm deploys apps into it</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>When NOT to Use Helm</h3>
+  <div class="card-grid cols-2">
+    <div class="card">
+      <div class="card-icon amber"><i class="fas fa-minus-circle"></i></div>
+      <h4>Simple Static Deployments</h4>
+      <p>If you have one app, one environment, and no config variation — plain <code>kubectl apply -f</code> is perfectly fine. Don't over-engineer.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon amber"><i class="fas fa-lock"></i></div>
+      <h4>When Go Templating Adds Confusion</h4>
+      <p>Heavy Helm templates can be hard to read. If your team finds Kustomize overlays clearer, use that instead. The best tool is the one your team actually understands.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon amber"><i class="fas fa-shield-alt"></i></div>
+      <h4>Strict Policy-as-Code Environments</h4>
+      <p>If your org uses OPA/Gatekeeper or Kyverno for all manifests, Helm's template flexibility can make policy enforcement harder than Kustomize's deterministic output.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon amber"><i class="fas fa-sync"></i></div>
+      <h4>Pure GitOps with Flux</h4>
+      <p>Flux v2 natively handles HelmRelease CRDs, which is great — but some teams prefer Kustomize-only GitOps for simplicity. Both work; choose by team preference.</p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ==================== SECTION 11: ADVANCED TOPICS ==================== -->
+<section class="section" id="advanced">
+  <div class="section-header">
+    <span class="section-number">// 11</span>
+    <h2>Advanced <span class="accent">Topics</span></h2>
+    <p>Helm hooks, plugins, OCI registries, and writing enterprise-grade reusable charts.</p>
+  </div>
+
+  <h3>Helm Hooks Lifecycle</h3>
+  <div class="diagram-wrap">
+    <div class="diagram-title">// Helm Install Hook Lifecycle</div>
+    <div class="mermaid">
+sequenceDiagram
+  participant U as User
+  participant H as Helm CLI
+  participant K as Kubernetes
+
+  U->>H: helm install myapp
+  H->>K: Run pre-install hooks
+  K-->>H: Hooks complete ✓
+  H->>K: Create all chart resources
+  K-->>H: Resources created ✓
+  H->>K: Run post-install hooks
+  K-->>H: Hooks complete ✓
+  H-->>U: SUCCESS — Release deployed
+    </div>
+  </div>
+
+  <h3>Helm Plugins</h3>
+  <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash"># List installed plugins
+helm plugin list
+
+# Essential plugins
+helm plugin install https://github.com/jkroepke/helm-secrets      # Secret encryption
+helm plugin install https://github.com/helm/helm-mapkubeapis       # API migration
+helm plugin install https://github.com/databus23/helm-diff         # Diff before upgrade
+helm plugin install https://github.com/quintush/helm-unittest       # Unit testing
+
+# Use helm-diff before every upgrade (gold standard)
+helm diff upgrade myapp ./mychart -f values-prod.yaml
+
+# Use helm-unittest
+helm unittest ./mychart  # Runs tests in tests/ directory</code></pre></div>
+
+  <h3>OCI Registry Support (Helm v3.8+)</h3>
+  <p>Helm charts can be stored in OCI-compliant container registries (ECR, Docker Hub, GHCR, Harbor) alongside container images.</p>
+  <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash"># Login to OCI registry
+helm registry login registry.example.com -u $USERNAME -p $PASSWORD
+
+# Push chart to OCI registry
+helm package ./mychart
+helm push mychart-1.0.0.tgz oci://registry.example.com/charts
+
+# Install from OCI registry
+helm install myapp oci://registry.example.com/charts/mychart --version 1.0.0
+
+# Pull chart from OCI registry
+helm pull oci://registry.example.com/charts/mychart --version 1.0.0</code></pre></div>
+
+  <h3>Library Charts</h3>
+  <p>Library charts provide reusable templates (named templates only) without deploying any resources directly. Perfect for DRY principles across multiple service charts.</p>
+  <div class="code-block"><div class="code-header"><span class="code-lang">yaml</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-yaml"># Chart.yaml of the library chart
+apiVersion: v2
+name: company-common
+type: library    # ← Key: library type
+version: 1.0.0
+
+# Chart.yaml of a service chart using the library
+dependencies:
+  - name: company-common
+    version: "1.x.x"
+    repository: "oci://registry.company.com/charts"</code></pre></div>
+  <div class="code-block"><div class="code-header"><span class="code-lang">yaml</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-yaml"># In your service chart's templates/deployment.yaml
+{{- include "company-common.deployment" . -}}
+
+# The library provides common deployment scaffolding
+# Your service chart only provides values, not the template boilerplate</code></pre></div>
+
+  <h3>JSON Schema Validation</h3>
+  <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash"># Create values.schema.json to validate user inputs
+cat > values.schema.json << 'EOF'
+{
+  "$schema": "https://json-schema.org/draft-07/schema",
+  "type": "object",
+  "required": ["image", "service"],
+  "properties": {
+    "replicaCount": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "image": {
+      "type": "object",
+      "required": ["repository", "tag"],
+      "properties": {
+        "repository": { "type": "string" },
+        "tag": { "type": "string" },
+        "pullPolicy": {
+          "type": "string",
+          "enum": ["Always", "IfNotPresent", "Never"]
+        }
+      }
+    }
+  }
+}
+EOF
+
+# Helm will validate values against this schema on install/upgrade
+helm install myapp ./mychart --set replicaCount=0  # Will fail validation</code></pre></div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ==================== SECTION 12: INTERVIEW Q&A ==================== -->
+<section class="section" id="interview">
+  <div class="section-header">
+    <span class="section-number">// 12</span>
+    <h2>Interview <span class="accent">Q&A</span></h2>
+    <p>Common questions asked in DevOps, SRE, and Platform Engineering interviews.</p>
+  </div>
+
+  <h3>Conceptual Questions</h3>
+
+  <div class="qa-item open">
+    <div class="qa-question" onclick="toggleQA(this)">What is the difference between helm install and helm upgrade --install? <i class="fas fa-chevron-down"></i></div>
+    <div class="qa-answer">
+      <p><code>helm install</code> only works when a release does <strong>not</strong> exist — it fails if the release is already installed.</p>
+      <p><code>helm upgrade --install</code> is idempotent: it installs if not present, upgrades if already deployed. This is the <strong>standard pattern for CI/CD</strong> because the pipeline doesn't need to know whether this is the first deploy or the hundredth.</p>
+      <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash"># CI/CD gold standard — always use this
+helm upgrade --install myapp ./chart -f values.yaml --atomic</code></pre></div>
+    </div>
+  </div>
+
+  <div class="qa-item">
+    <div class="qa-question" onclick="toggleQA(this)">How does Helm store release state? Where is release history kept? <i class="fas fa-chevron-down"></i></div>
+    <div class="qa-answer">
+      <p>In Helm v3, release state is stored as <strong>Kubernetes Secrets</strong> in the <strong>same namespace as the release</strong>. Each revision gets its own secret with the prefix <code>sh.helm.release.v1.&lt;release-name&gt;.v&lt;revision&gt;</code>. The secret contains a base64-encoded, gzip-compressed JSON blob of the full release manifest and values.</p>
+      <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash">kubectl get secrets -n production | grep sh.helm</code></pre></div>
+      <p>This is why Helm needs no server-side component (unlike v2 Tiller) — the cluster itself is the state store.</p>
+    </div>
+  </div>
+
+  <div class="qa-item">
+    <div class="qa-question" onclick="toggleQA(this)">What is a Helm hook and when would you use one? <i class="fas fa-chevron-down"></i></div>
+    <div class="qa-answer">
+      <p>A Helm hook is a Kubernetes resource (typically a Job) annotated with <code>"helm.sh/hook": &lt;type&gt;</code> that Helm executes at specific points in the release lifecycle.</p>
+      <p><strong>Common real-world uses:</strong></p>
+      <ul>
+        <li><strong>pre-upgrade</strong>: Run database migrations before the new version starts</li>
+        <li><strong>post-install</strong>: Send a Slack notification that deployment succeeded</li>
+        <li><strong>pre-delete</strong>: Back up data before removing the release</li>
+        <li><strong>test</strong>: Run integration tests against the deployed release</li>
+      </ul>
+      <p>Key gotcha: if a pre-upgrade hook fails, Helm stops the upgrade and marks the release as failed — which is often exactly what you want to prevent a broken app from starting.</p>
+    </div>
+  </div>
+
+  <div class="qa-item">
+    <div class="qa-question" onclick="toggleQA(this)">What is the difference between .Values, .Release, .Chart, and .Capabilities? <i class="fas fa-chevron-down"></i></div>
+    <div class="qa-answer">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Object</th><th>What it provides</th><th>Example use case</th></tr></thead>
+          <tbody>
+            <tr><td><code>.Values</code></td><td>User-supplied values from values.yaml and --set</td><td>Image tag, replica count, feature flags</td></tr>
+            <tr><td><code>.Release</code></td><td>Info about the current release</td><td>Release name as label value, namespace</td></tr>
+            <tr><td><code>.Chart</code></td><td>Chart.yaml metadata</td><td>App version, chart name in labels</td></tr>
+            <tr><td><code>.Capabilities</code></td><td>Kubernetes API capabilities</td><td>Conditionally use newer API versions if supported</td></tr>
+            <tr><td><code>.Files</code></td><td>Access non-template files in chart</td><td>Load config files into ConfigMaps</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <h3>Scenario-Based Questions</h3>
+
+  <div class="qa-item">
+    <div class="qa-question" onclick="toggleQA(this)">Your helm upgrade succeeded but pods are crashing. How do you investigate and fix? <i class="fas fa-chevron-down"></i></div>
+    <div class="qa-answer">
+      <div class="step-list">
+        <div class="step-item">
+          <div class="step-num">1</div>
+          <div class="step-content">
+            <p><strong>Immediately roll back</strong> to restore service: <code>helm rollback myapp -n production</code></p>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">2</div>
+          <div class="step-content">
+            <p><strong>Check pod status</strong>: <code>kubectl get pods -n production</code> — look for CrashLoopBackOff, OOMKilled, Error</p>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">3</div>
+          <div class="step-content">
+            <p><strong>Get logs</strong>: <code>kubectl logs &lt;pod&gt; -n production --previous</code> (--previous for already-crashed container)</p>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">4</div>
+          <div class="step-content">
+            <p><strong>Compare manifests</strong>: <code>helm diff upgrade myapp ./chart -f values.yaml</code> (with helm-diff plugin) to see what changed</p>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">5</div>
+          <div class="step-content">
+            <p><strong>Fix and re-deploy</strong> after root cause is identified</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="qa-item">
+    <div class="qa-question" onclick="toggleQA(this)">How would you manage Helm chart versions in a microservices CI/CD pipeline? <i class="fas fa-chevron-down"></i></div>
+    <div class="qa-answer">
+      <p>Best practice approach:</p>
+      <ol>
+        <li>Store charts in the same Git repo as the application (or a separate charts repo)</li>
+        <li>Use <strong>SemVer</strong> for chart versions — bump PATCH for template fixes, MINOR for new values, MAJOR for breaking changes</li>
+        <li>In CI: run <code>helm lint</code> + <code>helm template --validate</code> on every PR</li>
+        <li>On merge to main: <code>helm package</code> and <code>helm push</code> to OCI registry with chart version from <code>Chart.yaml</code></li>
+        <li>Deploy stage: <code>helm upgrade --install</code> pulling the specific chart version with environment-specific values</li>
+        <li>Pin chart versions in production — don't use <code>--devel</code> or floating versions</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="qa-item">
+    <div class="qa-question" onclick="toggleQA(this)">Explain Helm's 3-way strategic merge and why it matters. <i class="fas fa-chevron-down"></i></div>
+    <div class="qa-answer">
+      <p>Helm v3 uses <strong>three-way strategic merge</strong> when upgrading: it compares the <strong>old rendered manifest</strong>, the <strong>new rendered manifest</strong>, and the <strong>live state in the cluster</strong>.</p>
+      <p>Why it matters: If someone manually edited a resource with <code>kubectl</code> (e.g., added an annotation), Helm v3 preserves those changes if they don't conflict with the new chart. Helm v2 (two-way merge) would overwrite manual changes — a common source of "works on my machine" bugs in v2.</p>
+      <p>However, this also means if you manually patch something that IS in the chart, Helm will override it on the next upgrade. Always make changes via Helm values, not kubectl patching.</p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ==================== SECTION 13: CHEAT SHEET ==================== -->
+<section class="section" id="cheatsheet">
+  <div class="section-header">
+    <span class="section-number">// 13</span>
+    <h2>Quick Reference <span class="accent">Cheat Sheet</span></h2>
+    <p>Everything you need at a glance. Print this out or keep it bookmarked.</p>
+  </div>
+
+  <div class="cheat-grid">
+    <div class="cheat-section">
+      <h4><i class="fas fa-play"></i> Install & Upgrade</h4>
+      <div class="cheat-row"><code>helm install NAME CHART</code><span class="cheat-desc">Install new release</span></div>
+      <div class="cheat-row"><code>helm upgrade NAME CHART</code><span class="cheat-desc">Upgrade release</span></div>
+      <div class="cheat-row"><code>helm upgrade --install</code><span class="cheat-desc">Idempotent deploy</span></div>
+      <div class="cheat-row"><code>--atomic</code><span class="cheat-desc">Auto-rollback on fail</span></div>
+      <div class="cheat-row"><code>--wait --timeout 5m</code><span class="cheat-desc">Wait for ready</span></div>
+      <div class="cheat-row"><code>-f file.yaml</code><span class="cheat-desc">Values file</span></div>
+      <div class="cheat-row"><code>--set key=value</code><span class="cheat-desc">Inline value override</span></div>
+      <div class="cheat-row"><code>--dry-run</code><span class="cheat-desc">Preview only</span></div>
+    </div>
+    <div class="cheat-section">
+      <h4><i class="fas fa-eye"></i> Inspect & Debug</h4>
+      <div class="cheat-row"><code>helm list -A</code><span class="cheat-desc">All releases</span></div>
+      <div class="cheat-row"><code>helm status NAME</code><span class="cheat-desc">Release status</span></div>
+      <div class="cheat-row"><code>helm history NAME</code><span class="cheat-desc">Release revisions</span></div>
+      <div class="cheat-row"><code>helm get values NAME</code><span class="cheat-desc">Applied values</span></div>
+      <div class="cheat-row"><code>helm get manifest NAME</code><span class="cheat-desc">Rendered manifest</span></div>
+      <div class="cheat-row"><code>helm template . --debug</code><span class="cheat-desc">Render locally</span></div>
+      <div class="cheat-row"><code>helm lint ./chart</code><span class="cheat-desc">Validate chart</span></div>
+      <div class="cheat-row"><code>helm diff upgrade</code><span class="cheat-desc">Preview diff (plugin)</span></div>
+    </div>
+    <div class="cheat-section">
+      <h4><i class="fas fa-undo"></i> Rollback & Remove</h4>
+      <div class="cheat-row"><code>helm rollback NAME</code><span class="cheat-desc">Roll to previous</span></div>
+      <div class="cheat-row"><code>helm rollback NAME N</code><span class="cheat-desc">Roll to revision N</span></div>
+      <div class="cheat-row"><code>helm uninstall NAME</code><span class="cheat-desc">Delete release</span></div>
+      <div class="cheat-row"><code>--keep-history</code><span class="cheat-desc">Keep release secrets</span></div>
+    </div>
+    <div class="cheat-section">
+      <h4><i class="fas fa-database"></i> Repositories & Packages</h4>
+      <div class="cheat-row"><code>helm repo add NAME URL</code><span class="cheat-desc">Add repo</span></div>
+      <div class="cheat-row"><code>helm repo update</code><span class="cheat-desc">Refresh cache</span></div>
+      <div class="cheat-row"><code>helm search repo TEXT</code><span class="cheat-desc">Search charts</span></div>
+      <div class="cheat-row"><code>helm package ./chart</code><span class="cheat-desc">Create .tgz</span></div>
+      <div class="cheat-row"><code>helm push .tgz oci://</code><span class="cheat-desc">Push to OCI</span></div>
+      <div class="cheat-row"><code>helm dep update ./chart</code><span class="cheat-desc">Update deps</span></div>
+    </div>
+    <div class="cheat-section">
+      <h4><i class="fas fa-wrench"></i> Development</h4>
+      <div class="cheat-row"><code>helm create NAME</code><span class="cheat-desc">New chart scaffold</span></div>
+      <div class="cheat-row"><code>helm lint ./chart</code><span class="cheat-desc">Lint chart</span></div>
+      <div class="cheat-row"><code>helm template . -s templates/x.yaml</code><span class="cheat-desc">Render single file</span></div>
+      <div class="cheat-row"><code>helm plugin install URL</code><span class="cheat-desc">Install plugin</span></div>
+      <div class="cheat-row"><code>helm env</code><span class="cheat-desc">Helm env info</span></div>
+    </div>
+    <div class="cheat-section">
+      <h4><i class="fas fa-bug"></i> Debugging Checklist</h4>
+      <div class="cheat-row"><span style="color:var(--success)">☑</span><span class="cheat-desc">helm lint the chart first</span></div>
+      <div class="cheat-row"><span style="color:var(--success)">☑</span><span class="cheat-desc">helm template --debug locally</span></div>
+      <div class="cheat-row"><span style="color:var(--success)">☑</span><span class="cheat-desc">helm status on failed release</span></div>
+      <div class="cheat-row"><span style="color:var(--success)">☑</span><span class="cheat-desc">kubectl get events -n NS</span></div>
+      <div class="cheat-row"><span style="color:var(--success)">☑</span><span class="cheat-desc">kubectl describe pod POD</span></div>
+      <div class="cheat-row"><span style="color:var(--success)">☑</span><span class="cheat-desc">kubectl logs POD --previous</span></div>
+      <div class="cheat-row"><span style="color:var(--success)">☑</span><span class="cheat-desc">helm get values (verify applied values)</span></div>
+    </div>
+  </div>
+
+  <h3 style="margin-top:32px">Essential flags</h3>
+  <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)"><i class="far fa-copy"></i> Copy</button></div><pre><code class="language-bash"># The production-grade deploy command
+helm upgrade --install $RELEASE_NAME $CHART_PATH \
+  -f $CHART_PATH/values.yaml \          # Base values
+  -f envs/values-$ENV.yaml \            # Environment overrides
+  --set image.tag=$IMAGE_TAG \          # Dynamic values from CI
+  --namespace $NAMESPACE \              # Target namespace
+  --create-namespace \                  # Create NS if not exists
+  --atomic \                            # Roll back if anything fails
+  --cleanup-on-fail \                   # Clean failed resources
+  --timeout 10m \                       # Generous timeout for large apps
+  --wait                                # Wait for pods to be ready</code></pre></div>
+</section>
+
+</main><!-- end main -->
+
+<!-- Back to Top -->
+<button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+  <i class="fas fa-chevron-up"></i>
+</button>
+
+<!-- ==================== JAVASCRIPT ==================== -->
+<script>
+// ===== MERMAID INIT =====
+mermaid.initialize({
+  startOnLoad: true,
+  theme: document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'default',
+  themeVariables: {
+    primaryColor: '#1e2d4a',
+    primaryTextColor: '#e2e8f5',
+    primaryBorderColor: '#3b82f6',
+    lineColor: '#3b82f6',
+    secondaryColor: '#0f2a1e',
+    tertiaryColor: '#1a2540',
+    background: '#0a0e1a',
+    mainBkg: '#131929',
+    nodeBorder: '#3b82f6',
+    clusterBkg: '#0f1629',
+    titleColor: '#e2e8f5',
+    edgeLabelBackground: '#0f1629',
+    fontFamily: 'DM Sans, sans-serif'
+  }
+});
+
+// ===== THEME TOGGLE =====
+const themeToggle = document.getElementById('themeToggle');
+let isDark = true;
+themeToggle.addEventListener('click', () => {
+  isDark = !isDark;
+  document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+  themeToggle.innerHTML = isDark ? '<i class="fas fa-moon"></i>' : '<i class="fas fa-sun"></i>';
+});
+
+// ===== MOBILE MENU =====
+const menuBtn = document.getElementById('menuBtn');
+const sidebar = document.getElementById('sidebar');
+const sidebarOverlay = document.getElementById('sidebarOverlay');
+menuBtn.addEventListener('click', () => {
+  sidebar.classList.toggle('open');
+  sidebarOverlay.classList.toggle('active');
+});
+sidebarOverlay.addEventListener('click', () => {
+  sidebar.classList.remove('open');
+  sidebarOverlay.classList.remove('active');
+});
+
+// ===== COPY TO CLIPBOARD =====
+function copyCode(btn) {
+  const block = btn.closest('.code-block');
+  const code = block.querySelector('code');
+  const text = code.innerText || code.textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.innerHTML = '<i class="far fa-copy"></i> Copy';
+      btn.classList.remove('copied');
+    }, 2000);
+  });
+}
+
+// ===== ACCORDION =====
+function toggleAccordion(header) {
+  const accordion = header.closest('.accordion');
+  accordion.classList.toggle('open');
+}
+
+// ===== TABS =====
+function switchTab(group, tab) {
+  // Hide all panels in group
+  document.querySelectorAll(`[id^="${group}-"]`).forEach(p => p.classList.remove('active'));
+  // Deactivate all buttons in same tab-headers
+  const panel = document.getElementById(`${group}-${tab}`);
+  if (!panel) return;
+  const tabHeaders = panel.closest('.tabs').querySelector('.tab-headers');
+  tabHeaders.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  panel.classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ===== Q&A TOGGLE =====
+function toggleQA(el) {
+  const item = el.closest('.qa-item');
+  item.classList.toggle('open');
+}
+
+// ===== READING PROGRESS =====
+const readingBar = document.getElementById('readingBar');
+const backTop = document.getElementById('backTop');
+window.addEventListener('scroll', () => {
+  const total = document.body.scrollHeight - window.innerHeight;
+  const pct = (window.scrollY / total) * 100;
+  readingBar.style.width = pct + '%';
+  backTop.classList.toggle('visible', window.scrollY > 400);
+  updateActiveNav();
+});
+
+// ===== ACTIVE NAV =====
+function updateActiveNav() {
+  const sections = document.querySelectorAll('.section, [id]');
+  const links = document.querySelectorAll('.sidebar-link');
+  let currentId = '';
+  sections.forEach(sec => {
+    if (sec.getBoundingClientRect().top < 120) currentId = sec.id;
+  });
+  links.forEach(link => {
+    link.classList.remove('active');
+    if (link.getAttribute('href') === '#' + currentId) link.classList.add('active');
+  });
+}
+
+// ===== SEARCH =====
+const searchIndex = [
+  { title: 'What is Helm?', section: 'Introduction', anchor: '#intro-section', text: 'package manager kubernetes charts releases' },
+  { title: 'Helm Architecture', section: 'Architecture', anchor: '#architecture', text: 'cli chart release repository tiller helm v3' },
+  { title: 'Installation - Linux', section: 'Installation', anchor: '#installation', text: 'install linux curl script apt dnf' },
+  { title: 'Installation - Mac', section: 'Installation', anchor: '#installation', text: 'install macos homebrew brew' },
+  { title: 'Installation - Windows', section: 'Installation', anchor: '#installation', text: 'install windows chocolatey scoop winget' },
+  { title: 'Chart.yaml', section: 'Core Concepts', anchor: '#concepts', text: 'chart yaml metadata version appversion' },
+  { title: 'values.yaml', section: 'Core Concepts', anchor: '#concepts', text: 'values configuration defaults override set' },
+  { title: 'Helm Templates', section: 'Core Concepts', anchor: '#concepts', text: 'templates go templating variables conditionals range' },
+  { title: 'Helm Hooks', section: 'Core Concepts', anchor: '#concepts', text: 'hooks lifecycle pre-install post-install pre-upgrade job' },
+  { title: 'Dependencies', section: 'Core Concepts', anchor: '#concepts', text: 'dependencies sub-charts chart lock' },
+  { title: 'helm install', section: 'Commands', anchor: '#commands', text: 'install release namespace atomic wait' },
+  { title: 'helm upgrade', section: 'Commands', anchor: '#commands', text: 'upgrade install idempotent values ci cd' },
+  { title: 'helm rollback', section: 'Commands', anchor: '#commands', text: 'rollback revision history undo' },
+  { title: 'helm lint', section: 'Commands', anchor: '#commands', text: 'lint validate syntax errors warnings' },
+  { title: 'helm template', section: 'Commands', anchor: '#commands', text: 'template render local debug output yaml' },
+  { title: 'helm repo', section: 'Commands', anchor: '#commands', text: 'repo add update list remove bitnami' },
+  { title: '_helpers.tpl', section: 'Chart Deep Dive', anchor: '#chart-deep-dive', text: 'helpers named templates define include nindent' },
+  { title: 'Conditional Rendering', section: 'Chart Deep Dive', anchor: '#chart-deep-dive', text: 'if else conditionals range loops with' },
+  { title: 'Secrets Management', section: 'Production', anchor: '#production', text: 'secrets helm-secrets vault sops encryption' },
+  { title: 'CI/CD Integration', section: 'Production', anchor: '#production', text: 'github actions jenkins pipeline automation deploy' },
+  { title: 'Microservices', section: 'Microservices', anchor: '#microservices', text: 'microservices umbrella chart helmfile multiple services' },
+  { title: 'Helmfile', section: 'Microservices', anchor: '#microservices', text: 'helmfile orchestrate multiple releases sync diff' },
+  { title: 'Debugging Guide', section: 'Troubleshooting', anchor: '#debugging', text: 'debug troubleshoot error failed pending rollback' },
+  { title: 'Common Errors', section: 'Troubleshooting', anchor: '#debugging', text: 'error messages installation failed upgrade context deadline' },
+  { title: 'Helm vs Kustomize', section: 'Alternatives', anchor: '#alternatives', text: 'kustomize overlay comparison when to use' },
+  { title: 'Helm Plugins', section: 'Advanced', anchor: '#advanced', text: 'plugins helm-diff helm-secrets helm-unittest install' },
+  { title: 'OCI Registry', section: 'Advanced', anchor: '#advanced', text: 'oci registry ecr push pull package' },
+  { title: 'Library Charts', section: 'Advanced', anchor: '#advanced', text: 'library charts reusable type common templates' },
+  { title: 'Interview Questions', section: 'Interview', anchor: '#interview', text: 'interview questions devops helm concepts scenario' },
+  { title: 'Cheat Sheet', section: 'Cheat Sheet', anchor: '#cheatsheet', text: 'quick reference commands flags checklist debugging' },
+];
+
+const searchInput = document.getElementById('searchInput');
+const searchResults = document.getElementById('searchResults');
+
+searchInput.addEventListener('input', (e) => {
+  const q = e.target.value.trim().toLowerCase();
+  if (!q) { searchResults.classList.remove('active'); return; }
+  const matches = searchIndex.filter(item =>
+    item.title.toLowerCase().includes(q) ||
+    item.text.toLowerCase().includes(q) ||
+    item.section.toLowerCase().includes(q)
+  ).slice(0, 8);
+  if (!matches.length) {
+    searchResults.innerHTML = '<div class="search-result-item" style="color:var(--text-muted)">No results found</div>';
+  } else {
+    searchResults.innerHTML = matches.map(m =>
+      `<div class="search-result-item" onclick="navigateTo('${m.anchor}')">
+        <strong>${m.title}</strong>${m.section}
+      </div>`
+    ).join('');
+  }
+  searchResults.classList.add('active');
+});
+
+function navigateTo(anchor) {
+  const el = document.querySelector(anchor);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  searchResults.classList.remove('active');
+  searchInput.value = '';
+  sidebar.classList.remove('open');
+  sidebarOverlay.classList.remove('active');
+}
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.search-bar')) searchResults.classList.remove('active');
+});
+searchInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { searchResults.classList.remove('active'); searchInput.blur(); }
+});
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+</body>
+</html>
